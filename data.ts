@@ -8,7 +8,7 @@ import { CMSData } from './types';
  */
 export const INITIAL_CMS_DATA: CMSData = {
   personalInfo: {
-    name: "Haejun (Jun) Jung",
+    name: "Haejun Jung",
     nameKo: "정해준",
     role: "Ph.D. Candidate @ KAIST",
     email: "haejunjung@kaist.ac.kr",
