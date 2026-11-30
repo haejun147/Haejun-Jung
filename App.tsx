@@ -6,7 +6,6 @@ import Layout from './components/Layout';
 import SiteAnalytics from './components/SiteAnalytics';
 import About from './pages/About';
 import CV from './pages/CV';
-import BookPage from './pages/Book';
 import { INITIAL_CMS_DATA } from './data';
 
 const App: React.FC = () => {
@@ -20,7 +19,6 @@ const App: React.FC = () => {
         <Layout data={data}>
           <Routes>
             <Route path="/" element={<About data={data} />} />
-            <Route path="/book" element={<BookPage data={data} />} />
             <Route path="/cv" element={<CV data={data} />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

@@ -21,19 +21,6 @@ export const INITIAL_CMS_DATA: CMSData = {
 
   research: [],
 
-  books: [
-    {
-      id: "b1",
-      title: "된다! AI 챗봇만들기",
-      publisher: "이지스퍼블리싱",
-      date: "March 2026",
-      description: "A practical guide to building AI chatbots.",
-      image: "/book_updated.png",
-      link: "https://www.yes24.com/product/goods/182958115",
-      newsLink: "https://aimatters.co.kr/news-report/ai-news/39513/",
-    }
-  ],
-
   cv: {
     education: [
       {

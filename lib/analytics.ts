@@ -1,7 +1,7 @@
 import type { PostHog } from 'posthog-js';
 
 export const CONSENT_KEY = 'hj_analytics_consent';
-export const PUBLIC_PATHS = new Set(['/', '/book', '/cv']);
+export const PUBLIC_PATHS = new Set(['/', '/cv']);
 const SESSION_KEY = 'hj_analytics_session';
 const SESSION_TIMEOUT = 30 * 60 * 1000;
 export type Consent = 'allowed' | 'declined' | null;

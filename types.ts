@@ -39,17 +39,6 @@ export interface BlogPost {
   image?: string;
 }
 
-export interface Book {
-  id: string;
-  title: string;
-  publisher: string;
-  date: string;
-  description?: string;
-  image?: string;
-  link?: string;
-  newsLink?: string;
-}
-
 export interface CMSData {
   personalInfo: {
     name: string;
@@ -63,7 +52,6 @@ export interface CMSData {
     cvUrl: string;
   };
   research: ResearchProject[];
-  books: Book[];
   cv: {
     education: CVEntry[];
     experience: CVEntry[];

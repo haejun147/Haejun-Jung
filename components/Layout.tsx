@@ -16,7 +16,6 @@ const Layout: React.FC<LayoutProps> = ({ children, data }) => {
 
   const navItems = [
     { name: 'About', path: '/' },
-    { name: 'Book', path: '/book' },
     { name: 'CV', path: '/cv' },
   ];
 
