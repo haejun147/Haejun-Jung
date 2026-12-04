@@ -5,7 +5,6 @@
     { "source": "/feed.xml", "destination": "/rss.xml", "statusCode": 301 }
   ],
   "rewrites": [
-    { "source": "/", "destination": "/homepage.html" },
-    { "source": "/((?!homepage\\.html|assets/|api/|rss\\.xml|sitemap\\.xml|favicon\\.webp|.*\\.pdf|.*\\.jpeg|.*\\.png).*)", "destination": "/index.html" }
+    { "source": "/((?!homepage\\.html|legacy\\.html|assets/|api/|rss\\.xml|sitemap\\.xml|favicon\\.webp|.*\\.pdf|.*\\.jpeg|.*\\.png).*)", "destination": "/legacy.html" }
   ]
 }
