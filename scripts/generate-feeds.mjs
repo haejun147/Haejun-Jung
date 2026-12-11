@@ -36,7 +36,7 @@ function getPosts() {
 }
 
 function generateSitemap(posts) {
-  const staticPages = ['/', '/blog', '/cv'];
+  const staticPages = ['/', '/blog'];
   const now = new Date().toISOString();
 
   const urls = staticPages

@@ -1,5 +1,9 @@
 {
   "redirects": [
+    { "source": "/cv", "destination": "/#cv", "statusCode": 301 },
+    { "source": "/cv/", "destination": "/#cv", "statusCode": 301 },
+    { "source": "/legacy.html", "destination": "/", "statusCode": 301 },
+    { "source": "/homepage.html", "destination": "/", "statusCode": 301 },
     { "source": "/rss", "destination": "/rss.xml", "statusCode": 301 },
     { "source": "/feed", "destination": "/rss.xml", "statusCode": 301 },
     { "source": "/feed.xml", "destination": "/rss.xml", "statusCode": 301 }
