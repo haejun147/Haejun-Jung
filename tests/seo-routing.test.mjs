@@ -10,14 +10,24 @@ const config = JSON.parse(readFileSync(new URL('vercel.json', root), 'utf8'));
 
 test('only obsolete CV and duplicate HTML URLs receive new permanent redirects', () => {
   assert.deepEqual(config.redirects, [
-    { source: '/cv', destination: '/#cv', statusCode: 301 },
-    { source: '/cv/', destination: '/#cv', statusCode: 301 },
+    { source: '/cv', destination: '/', statusCode: 301 },
+    { source: '/cv/', destination: '/', statusCode: 301 },
+    { source: '/cv.html', destination: '/', statusCode: 301 },
+    { source: '/cv/index.html', destination: '/', statusCode: 301 },
+    { source: '/index.html', destination: '/', statusCode: 301 },
     { source: '/legacy.html', destination: '/', statusCode: 301 },
     { source: '/homepage.html', destination: '/', statusCode: 301 },
     { source: '/rss', destination: '/rss.xml', statusCode: 301 },
     { source: '/feed', destination: '/rss.xml', statusCode: 301 },
     { source: '/feed.xml', destination: '/rss.xml', statusCode: 301 },
   ]);
+});
+
+test('noindex applies only to CV files and previews, leaving the homepage indexable', () => {
+  const sources = ['/CV_Haejun.pdf', '/Haejun_Jung_CV_:edition.pdf', '/assets/homepage/cv/:file*', '/assets/homepage/cv-:edition/:file*'];
+  assert.deepEqual(config.headers, sources.map(source => ({
+    source, headers: [{ key: 'X-Robots-Tag', value: 'noindex' }],
+  })));
 });
 
 test('existing legacy rewrite continues to support blog paths and resource exclusions', () => {
@@ -38,6 +48,7 @@ test('publication retains legacy output and sitemap keeps blog pages while omitt
     mkdirSync(join(fixture, 'content', 'blog'), { recursive: true });
     for (const name of ['publish-homepage.mjs', 'generate-feeds.mjs']) copyFileSync(new URL(`scripts/${name}`, root), join(fixture, 'scripts', name));
     const homepage = readFileSync(new URL('public/homepage.html', root), 'utf8');
+    assert.match(homepage, /id="world"/);
     const legacy = '<div id="root"></div>';
     writeFileSync(join(fixture, 'dist', 'homepage.html'), homepage);
     writeFileSync(join(fixture, 'dist', 'index.html'), legacy);

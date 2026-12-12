@@ -7,7 +7,7 @@ const index = new URL('index.html', dist);
 const approved = readFileSync(homepage, 'utf8');
 const legacy = readFileSync(index, 'utf8');
 
-if (!approved.includes('id="sculpture"') || !legacy.includes('id="root"')) {
+if (!approved.includes('id="world"') || !legacy.includes('id="root"')) {
   throw new Error('Expected the approved homepage and the freshly built React entry.');
 }
 

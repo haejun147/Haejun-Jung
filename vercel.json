@@ -1,12 +1,21 @@
 {
   "redirects": [
-    { "source": "/cv", "destination": "/#cv", "statusCode": 301 },
-    { "source": "/cv/", "destination": "/#cv", "statusCode": 301 },
+    { "source": "/cv", "destination": "/", "statusCode": 301 },
+    { "source": "/cv/", "destination": "/", "statusCode": 301 },
+    { "source": "/cv.html", "destination": "/", "statusCode": 301 },
+    { "source": "/cv/index.html", "destination": "/", "statusCode": 301 },
+    { "source": "/index.html", "destination": "/", "statusCode": 301 },
     { "source": "/legacy.html", "destination": "/", "statusCode": 301 },
     { "source": "/homepage.html", "destination": "/", "statusCode": 301 },
     { "source": "/rss", "destination": "/rss.xml", "statusCode": 301 },
     { "source": "/feed", "destination": "/rss.xml", "statusCode": 301 },
     { "source": "/feed.xml", "destination": "/rss.xml", "statusCode": 301 }
+  ],
+  "headers": [
+    { "source": "/CV_Haejun.pdf", "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }] },
+    { "source": "/Haejun_Jung_CV_:edition.pdf", "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }] },
+    { "source": "/assets/homepage/cv/:file*", "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }] },
+    { "source": "/assets/homepage/cv-:edition/:file*", "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }] }
   ],
   "rewrites": [
     { "source": "/((?!homepage\\.html|legacy\\.html|assets/|api/|rss\\.xml|sitemap\\.xml|favicon\\.webp|.*\\.pdf|.*\\.jpeg|.*\\.png).*)", "destination": "/legacy.html" }
