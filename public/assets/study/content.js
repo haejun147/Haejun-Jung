@@ -259,7 +259,7 @@
           <path d="M15 13C19 9 11 8 15 4M23 13C27 9 19 8 23 2M31 13C35 9 27 8 31 4M6 18H40Q39 38 23 38T6 18ZM40 20C54 16 52 31 36 31M2 42H46"/>
         </svg>
         <h2>${title}</h2>
-        <p>I’d love to get to know you, hear what you do, and find out what makes you curious.</p>
+        <p>I’d love to get to know you and hear about what you do. Maybe over coffee, we could talk about how we might change a little corner of the world together.</p>
         <a href="mailto:hgu.haejun@gmail.com?subject=Coffee%20chat">hgu.haejun@gmail.com<span aria-hidden="true">↗</span></a>
         <a href="https://www.linkedin.com/in/haejun-jung-662430208/" target="_blank" rel="noopener noreferrer">Connect on LinkedIn<span aria-hidden="true">↗</span></a>
       </article>`:
