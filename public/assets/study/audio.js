@@ -1,4 +1,4 @@
-// Original score and synthesized ambience. No recordings or network requests.
+// Original synthesized jazz score. No recordings or network requests.
 (() => {
   let ctx, noise, impulse, piano, bass;
   let active;
@@ -49,36 +49,6 @@
     source.buffer = noise;
     source.connect(env);
     source.start(time, rand(0, noise.duration - length), length);
-  }
-
-  function rain(out) {
-    const layers = [];
-    // A distant wash under a closer, gently shifting patter against glass.
-    for (const [cutoff, volume, rate] of [[920, .11, .88], [4200, .034, 1.13]]) {
-      const source = ctx.createBufferSource();
-      source.buffer = noise;
-      source.loop = true;
-      source.playbackRate.value = rate;
-      source.connect(filter(filter(gain(out, volume), 'highpass', 155), 'lowpass', cutoff));
-      source.start();
-      layers.push(source);
-    }
-    const glass = [850, 1250, 1960, 3100, 5100].map(f => filter(out, 'bandpass', f, 2.8));
-    let next = ctx.currentTime;
-    function drops() {
-      next = Math.max(ctx.currentTime, next);
-      while (next < ctx.currentTime + 1.2) {
-        burst(glass[Math.floor(rand(0, glass.length))], next, .014 + Math.random() ** 4 * .15,
-          .003, rand(.05, .23));
-        next += rand(.01, .088);
-      }
-    }
-    drops();
-    const id = setInterval(drops, 250);
-    return end => {
-      clearInterval(id);
-      for (const source of layers) source.stop(end);
-    };
   }
 
   // Walking bass line, close voicing, and two alternating phrases.
@@ -173,20 +143,18 @@
       if (!ctx) setup();
       if (ctx.state !== 'running') ctx.resume();
       if (active) {
-        const { bus, stopJazz, stopRain } = active;
+        const { bus, stopJazz } = active;
         const now = ctx.currentTime;
         bus.gain.setTargetAtTime(0, now, .085);
         stopJazz();
-        stopRain(now + .58);
         setTimeout(() => bus.disconnect(), 620);
         active = null;
         return false;
       }
       const bus = gain(ctx.destination, 0);
       const stopJazz = jazz(bus);
-      const stopRain = rain(gain(bus, .18));
       bus.gain.setTargetAtTime(1, ctx.currentTime, .19);
-      active = { bus, stopJazz, stopRain };
+      active = { bus, stopJazz };
       return true;
     }
   };

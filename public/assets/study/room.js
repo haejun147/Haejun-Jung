@@ -1,3 +1,4 @@
+import {bostonWindow} from './boston.js'
 import {batchStaticBoxes} from './batch.js'
 import {piano} from './piano.js?v=studio3'
 import {details} from './details.js?v=studio3'
@@ -50,15 +51,18 @@ function box(x,y,z,w,h,d,m,parent=scene){
 }
 function hit(b,k){b.userData.key=k;return b}
 function light(x,y,z,p,color,r){const l=new T.PointLight(color,p,r,1.7);l.position.set(x,y,z);scene.add(l);return l}
-scene.add(new T.HemisphereLight(0xeeeaff,0xad7760,.32))
+const ambient=new T.HemisphereLight(0xeeeaff,0xad7760,.32)
+scene.add(ambient)
 function beam(x,y,z,tx,ty,tz,p,angle,color){
  const l=new T.SpotLight(color,p,10,angle,.86,1.8)
  l.position.set(x,y,z);l.target.position.set(tx,ty,tz);scene.add(l,l.target)
  l.castShadow=true;l.shadow.mapSize.set(2048,2048);l.shadow.bias=-.0002;l.shadow.normalBias=.004;l.shadow.camera.near=.1
+ return l
 }
-beam(-.821,1.01,-.03,-.69,.67,.14,2.2,1.26,0xffda99)
-beam(1.48,3.58,1.55,0,0,0,17,1.12,0xffdfb5)
-light(-.821,1.14,-.03,.38,0xffbd65,2);light(-2,2,-2,3.2,0x80aeff,5)
+const deskLight=beam(-.821,1.01,-.03,-.69,.67,.14,2.2,1.26,0xffda99)
+const ceiling=beam(1.48,3.58,1.55,0,0,0,17,1.12,0xffdfb5)
+light(-.821,1.14,-.03,.38,0xffbd65,2)
+const windowLight=light(-2,2,-2,3.2,0x80aeff,5)
 light(.8,1,-.14,.28,0xffbf72,1.55)
 const brick=asset('brick.webp')
 brick.wrapS=brick.wrapT=T.RepeatWrapping
@@ -83,8 +87,7 @@ for(let i=0;i<4;i++){
  box(0,.42,0,8,.8,.055,dark,g)
  for(let j=-4;j<=4;j+=.66)box(j,.43,.04,.05,.69,.06,wood,g)
 }
-const city=asset('skyline.webp')
-hit(box(-2.2,2.55,-2.91,3.3,1.8,.05,new T.MeshBasicMaterial({map:city,color:0xd4ddf5})),'rain')
+const weather=bostonWindow({T,scene,asset,box,invalidate,ambient,windowLight,deskLight,ceiling})
 for(let x of [-3.85,-2.75,-1.65,-.55])box(x,2.55,-2.84,.052,1.85,.105,dark)
 for(let y of [1.65,3.45])box(-2.2,y,-2.83,3.4,.065,.12,dark)
 box(-2.2,1.61,-2.84,3.46,.08,.27,wood)
@@ -97,11 +100,6 @@ box(.28,3.45,-2.82,.035,.034,.36,brass)
 box(.28,3.45,-2.64,.64,.045,.06,brass)
 box(.28,3.423,-2.64,.59,.01,.04,new T.MeshBasicMaterial({color:0xffdd99}))
 light(.28,3.25,-2.33,1.6,0xffd599,2.6)
-const rainGeo=new T.BufferGeometry(),drops=new Float32Array(210*6)
-for(let i=0;i<drops.length;i+=6){drops[i]=drops[i+3]=-3.82+rand()*3.24;drops[i+1]=1.69+rand()*1.65;drops[i+2]=drops[i+5]=-2.87}
-rainGeo.setAttribute('position',new T.BufferAttribute(drops,3));const rain=new T.LineSegments(rainGeo,new T.LineBasicMaterial({color:0xbddfff,transparent:true,opacity:.13}))
-rain.layers.set(1);scene.add(rain)
-
 const carpet=new T.Mesh(new T.PlaneGeometry(4.38,3.28),new T.MeshStandardMaterial({map:rug,roughness:1,color:0xc8b9ac}));carpet.receiveShadow=true;carpet.rotation.x=-Math.PI/2;carpet.position.y=.013;scene.add(carpet)
 const shelf=hit(new T.Group(),'library');scene.add(shelf)
 box(2.52,1.76,-2.94,2.78,3.52,.1,0x190f0b,shelf)
@@ -270,7 +268,7 @@ function pick(e){
  let b=h.object;while(b&&!b.userData.key)b=b.parent
  return {k:b?.userData.key,p:h.point,photo:b?.userData.photo}
 }
-const names={library:'Library',gallery:'Photo gallery',cv:'CV',about:'About',rain:'Sound',jazz:'Sound',globe:'Scatter stars'}
+const names={library:'Library',gallery:'Photo gallery',cv:'CV',about:'About',jazz:'Jazz',globe:'Scatter stars'}
 canvas.onpointerdown=e=>{hover=null;canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,yaw,pitch};tip.hidden=true;goal=null}
 canvas.onpointermove=e=>{
  if(drag){
@@ -291,7 +289,7 @@ canvas.onpointerup=e=>{
  const click=drag&&!drag.moved;drag=null;canvas.style.cursor='grab';if(!click)return
  const {k,p,photo}=pick(e)
  if(k==='globe')animateDesk.scatter()
- else if(k==='jazz'||k==='rain')toggleStudySound()
+ else if(k==='jazz')toggleStudySound()
  else if(k)showStudyContent(k,()=>{},photo)
  else if(p)goal=p
 }
@@ -316,8 +314,7 @@ function tick(ms){
  if(Math.abs(pos.x-x)+Math.abs(pos.z-z)<.0001)goal=null
  }else move((r*Math.cos(yaw)-f*Math.sin(yaw))*dt*2.2,(-f*Math.cos(yaw)-r*Math.sin(yaw))*dt*2.2)
  camera.rotation.set(pitch,yaw,0,'YXZ')
- for(let i=0;i<drops.length;i+=6){drops[i+1]-=dt*(.43+i%13*.14);if(drops[i+1]<1.68)drops[i+1]=3.33;drops[i+4]=drops[i+1]+.02+i%7*.008}
- rainGeo.attributes.position.needsUpdate=true
+ weather(ms/1000)
  const moved=changed||!pos.equals(lastPos)
  if(moved){
   lastMotion=ms;lastPos.copy(pos);lastYaw=yaw;lastPitch=pitch
