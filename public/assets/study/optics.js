@@ -65,9 +65,8 @@ export function optics(T,renderer,camera,scene,live){
  // Freeze the opaque room and its processed lighting until the camera changes.
  // Keep depth for live steam, rain and particles behind the furniture.
  const still=new T.WebGLRenderTarget(1,1,{depthBuffer:false,colorSpace:T.SRGBColorSpace})
- const motion=new T.WebGLRenderTarget(1,1,{depthTexture:new T.DepthTexture(1,1,T.UnsignedIntType)})
  const display=new T.ShaderMaterial({
-  depthFunc:T.AlwaysDepth,uniforms:{image:{value:null},depthMap:{value:null}},
+  depthFunc:T.AlwaysDepth,uniforms:{image:{value:still.texture},depthMap:uniforms.depthMap},
   vertexShader:effect.vertexShader,
   fragmentShader:`varying vec2 coord;
    uniform sampler2D image,depthMap;
@@ -85,23 +84,20 @@ export function optics(T,renderer,camera,scene,live){
   renderer.getDrawingBufferSize(size)
   // During a short pause in a drag, reuse the last motion buffer.
   if(moving || (dirty && !settling)){
-   const target=moving?motion:buffer
-   const budget=compact?700000:1450000
+   // Only vary resolution. Bypassing the film and occlusion pass brightened every move.
+   const budget=compact?560000:1100000
    const scale=moving?Math.min(.8,Math.sqrt(budget/(size.x*size.y))):1
-   target.setSize(Math.max(1,Math.round(size.x*scale)),Math.max(1,Math.round(size.y*scale)))
+   const w=Math.max(1,Math.round(size.x*scale)),h=Math.max(1,Math.round(size.y*scale))
+   buffer.setSize(w,h)
+   still.setSize(w,h)
    camera.layers.set(0)
-   renderer.setRenderTarget(target)
+   renderer.setRenderTarget(buffer)
    renderer.render(scene,camera)
-   if(!moving){
-    still.setSize(size.x,size.y)
-    uniforms.pixel.value.set(1/size.x,1/size.y)
-    uniforms.focal.value=size.y*.5*camera.projectionMatrix.elements[5]
-    screen.material=effect
-    renderer.setRenderTarget(still)
-    renderer.render(pass,ortho)
-   }
-   display.uniforms.image.value=moving?motion.texture:still.texture
-   display.uniforms.depthMap.value=target.depthTexture
+   uniforms.pixel.value.set(1/w,1/h)
+   uniforms.focal.value=h*.5*camera.projectionMatrix.elements[5]
+   screen.material=effect
+   renderer.setRenderTarget(still)
+   renderer.render(pass,ortho)
    dirty=moving
   }
   screen.material=display

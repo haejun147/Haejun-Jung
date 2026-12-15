@@ -1,3 +1,12 @@
+#study-view .s-bio.s-coffee {max-width:620px}
+#study-view .s-coffee svg {color:#edbb83;margin-bottom:24px}
+#study-view .s-bio.s-coffee h2 {margin-bottom:.35em}
+#study-view .s-bio.s-coffee p {margin-bottom:1.7em;text-wrap:balance}
+#study-view .s-coffee a {
+  display:flex;justify-content:space-between;align-items:center;gap:12px;overflow-wrap:anywhere;
+  padding:16px 0;border-top:1px solid #efdbb340;font-size:clamp(16px,2vw,20px);
+}
+#study-view .s-coffee a span {color:#edbb83;font-size:1.2em}
 #study-view .s-shelves {
   min-height:calc(100% - 76px); padding:4vh 0 7vh; display:grid;align-content:center;gap:5vh;
   background:linear-gradient(90deg,#090705bf,transparent 22% 78%,#090705bf),

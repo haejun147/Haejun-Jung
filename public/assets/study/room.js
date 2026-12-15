@@ -2,10 +2,10 @@ import {bostonWindow} from './boston.js'
 import {batchStaticBoxes} from './batch.js'
 import {piano} from './piano.js?v=studio3'
 import {details} from './details.js?v=studio3'
-import {optics} from './optics.js?v=lean1'
+import {optics} from './optics.js?v=steady2'
 import {reading} from './reading.js?v=gallery4'
 import * as T from './three.module.min.js'
-import {desk} from './desk.js?v=studio3'
+import {desk} from './desk.js?v=coffee4'
 const canvas=document.querySelector('#world'),tip=document.querySelector('#tip')
 const renderer=new T.WebGLRenderer({canvas,antialias:false}),scene=new T.Scene(),camera=new T.PerspectiveCamera(59,1,.025,45)
 const live=new T.Scene()
@@ -13,21 +13,22 @@ const {draw,invalidate}=optics(T,renderer,camera,scene,live)
 function resize(){
  invalidate()
  const mobile=matchMedia('(pointer:coarse)').matches
- const pixelBudget=mobile?2350000:5300000
- renderer.setPixelRatio(Math.min(Math.sqrt(pixelBudget/(innerWidth*innerHeight)),mobile?2.25:2))
+ const pixelBudget=mobile?1550000:3100000
+ renderer.setPixelRatio(Math.min(devicePixelRatio,Math.sqrt(pixelBudget/(innerWidth*innerHeight)),mobile?2:1.65))
  renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.fov=camera.aspect<.8?79:camera.aspect>1.6?54:62;camera.updateProjectionMatrix()}
 resize();addEventListener('resize',resize)
 let seed=627
 const rand=()=> (seed=seed*16807%2147483647)/2147483647
 function texture(w,h,draw){
  const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h)
- const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=Math.min(16,renderer.capabilities.getMaxAnisotropy());return map
+ const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());return map
 }
 const loading=new T.LoadingManager()
-loading.onLoad=invalidate
+// LoadingManager also completes when an image fails. Keep the poster until the first textured draw.
+loading.onLoad=()=>requestAnimationFrame(tick)
 const loader=new T.TextureLoader(loading)
 function asset(file){
- const map=loader.load(new URL(file, import.meta.url).href);map.colorSpace=T.SRGBColorSpace;map.anisotropy=Math.min(16,renderer.capabilities.getMaxAnisotropy());return map
+ const map=loader.load(new URL(file, import.meta.url).href);map.colorSpace=T.SRGBColorSpace;map.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());return map
 }
 const grain=asset('materials.webp'),rug=grain.clone(),spines=asset('spines.webp')
 grain.repeat.y=.48;grain.offset.y=.51;rug.repeat.y=.497
@@ -195,16 +196,27 @@ const spill=texture(256,256,(c,w,h)=>{
  ;[0,.06,.8,1,.8,.06,0].forEach((v,i)=>fade.addColorStop(i/6,'rgba(0,0,0,'+v+')'))
  c.fillStyle=fade;c.fillRect(0,0,w,h)
 })
+const photos=[],deferredPhotos=[]
+const galleryLoading=new T.LoadingManager(invalidate)
+const galleryLoader=new T.TextureLoader(galleryLoading)
+function loadPhoto({n,mesh},photoLoader){
+ const map=photoLoader.load('/assets/homepage/gallery/'+String(n).padStart(2,'0')+'-grid.jpg',()=>{
+  const r=map.image.width/map.image.height
+  map.repeat.set(Math.min(1,1.33/r),Math.min(1,r/1.33))
+  map.offset.set((1-map.repeat.x)/2,(1-map.repeat.y)/2)
+ })
+ map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
+ mesh.material.map=map
+ mesh.material.needsUpdate=true
+}
 function frame(n,x,y,z,angle,w){
  const g=hit(new T.Group(),'gallery');scene.add(g);g.userData.photo=n-1;g.position.set(x,y,z);g.rotation.y=angle
  box(0,w*.375+.27,.14,w*.47,.034,.066,brass,g)
  box(0,w*.375+.25,.14,w*.43,.009,.051,liner,g)
  const wash=new T.Mesh(new T.PlaneGeometry(w*1.45,w),new T.MeshBasicMaterial({map:spill,transparent:true,opacity:.35,depthWrite:false,blending:T.AdditiveBlending}))
  wash.position.set(0,.25-w*.125,-.047);wash.raycast=()=>{};g.add(wash)
- const map=loader.load('/assets/homepage/gallery/'+String(n).padStart(2,'0')+'-grid.jpg',()=>{const r=map.image.width/map.image.height;map.repeat.set(Math.min(1,1.33/r),Math.min(1,r/1.33));map.offset.set((1-map.repeat.x)/2,(1-map.repeat.y)/2)})
- map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
  box(0,0,0,w+.24,w*.75+.24,.08,dark,g);box(0,0,.042,w+.175,w*.75+.175,.01,brass,g);box(0,0,.05,w+.15,w*.75+.15,.012,0xffefd9,g)
- box(0,0,.061,w,w*.75,.012,new T.MeshBasicMaterial({map}),g)
+ photos.push({n,mesh:box(0,0,.061,w,w*.75,.012,new T.MeshBasicMaterial(),g)})
 }
 ;[16,17,18,9].forEach((n,i)=>frame(n,3.93,2,-1.48+1.63*i,-Math.PI/2,1.24))
 ;[3,6,7].forEach((n,i)=>frame(n,-3.93,2.09,-1.5+2.18*i,Math.PI/2,1.54))
@@ -232,6 +244,13 @@ function move(dx,dz){
 // Only test mesh bounds until a pointer is actually near a visible object.
 ray.layers.enable(1)
 scene.updateMatrixWorld(true)
+camera.rotation.set(pitch,yaw,0,'YXZ')
+camera.updateMatrixWorld()
+const initialView=new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+for(const photo of photos){
+ if(initialView.intersectsBox(new T.Box3().setFromObject(photo.mesh)))loadPhoto(photo,loader)
+ else deferredPhotos.push(photo)
+}
 const targets=[]
 scene.traverse(o=>{
  if(!o.isMesh||o.isInstancedMesh&&o.parent.userData.key!=='jazz')return
@@ -268,12 +287,13 @@ function pick(e){
  let b=h.object;while(b&&!b.userData.key)b=b.parent
  return {k:b?.userData.key,p:h.point,photo:b?.userData.photo}
 }
-const names={library:'Library',gallery:'Photo gallery',cv:'CV',about:'About',jazz:'Jazz',globe:'Scatter stars'}
+const names={coffee:'Grab coffee',library:'Library',gallery:'Photo gallery',cv:'CV',about:'About',jazz:'Jazz',globe:'Scatter stars'}
 canvas.onpointerdown=e=>{hover=null;canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,yaw,pitch};tip.hidden=true;goal=null}
 canvas.onpointermove=e=>{
  if(drag){
  let dx=e.clientX-drag.x,dy=e.clientY-drag.y
- if(Math.hypot(dx,dy)>4)drag.moved=true
+ if(!drag.moved&&Math.hypot(dx,dy)<=4)return
+ drag.moved=true
  yaw=drag.yaw+dx*.0045;pitch=clamp(drag.pitch+dy*.0045,-1.27,.96);canvas.style.cursor='grabbing';return
  }
  hover=e
@@ -297,15 +317,16 @@ canvas.onwheel=e=>{goal=null;const a=clamp(e.deltaY*.003,-.45,.45);move(Math.sin
 addEventListener('keydown',e=>{if(document.querySelector('dialog[open]'))return;keys.add(e.key.toLowerCase());goal=null;tip.hidden=true})
 addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()))
 addEventListener('blur',()=>keys.clear())
-const lastPos=new T.Vector3()
-let lastYaw,lastPitch,lastMotion=-Infinity
+const lastPos=pos.clone()
+let lastYaw=yaw,lastPitch=pitch,lastMotion=-Infinity,firstFrame=true
 function tick(ms){
  requestAnimationFrame(tick)
 
- if(document.hidden||document.getElementById('study-view')){keys.clear();goal=null;return}
+ if(document.hidden||(!firstFrame&&document.getElementById('study-view'))){keys.clear();goal=null;return}
  if(hover){showHint(hover);hover=null}
  const changed=yaw!==lastYaw||pitch!==lastPitch||!pos.equals(lastPos)
- if(!changed&&!goal&&!keys.size&&ms-last<1000/30-1)return
+ const fps=changed||goal||keys.size?60:20
+ if(!firstFrame&&ms-last<1000/fps-1)return
  const dt=Math.min(.055,(ms-last)/1000);last=ms
  let f=Number(keys.has('w')||keys.has('arrowup'))-Number(keys.has('s')||keys.has('arrowdown')),r=Number(keys.has('d')||keys.has('arrowright'))-Number(keys.has('a')||keys.has('arrowleft'))
  if(goal){
@@ -321,5 +342,9 @@ function tick(ms){
  }
  animateDesk(ms/1000)
  draw(moved,ms-lastMotion<145)
+ if(firstFrame){
+  firstFrame=false
+  canvas.classList.add('ready')
+  for(const photo of deferredPhotos)loadPhoto(photo,galleryLoader)
+ }
 }
-requestAnimationFrame(tick)

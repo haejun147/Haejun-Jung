@@ -139,7 +139,7 @@
   `;
   const style=document.createElement('link');
   style.rel='stylesheet';
-  style.href='/assets/study/exhibits.css?v=booklets';
+  style.href='/assets/study/exhibits.css?v=coffee1';
   document.head.append(style);
   const number = n => String(n).padStart(2,'0');
   // Existing library artwork in the same order as works.
@@ -245,7 +245,7 @@
     select(initial);
   }
   window.showStudyContent = function(key,onClose,initial=0) {
-    const title = {gallery:'Gallery',cv:'Curriculum vitae',about:'About',library:'Library'}[key];
+    const title = {gallery:'Gallery',cv:'Curriculum vitae',about:'About',library:'Library',coffee:'Let’s grab coffee'}[key];
     if(!title || document.getElementById('study-view'))return;
     const dialog=document.createElement('dialog');
     dialog.id='study-view';
@@ -254,6 +254,15 @@
       key==='gallery'?'<span aria-live="polite"></span>':key==='library'?'<span>Library</span>':'<span>Haejun Jung</span>';
     const split=bio.indexOf('?')+1;
     const body=key==='about'?'<article class="s-copy s-bio"><h2>'+bio.slice(0,split)+'</h2><p>'+bio.slice(split)+'</p></article>':
+      key==='coffee'?`<article class="s-copy s-bio s-coffee">
+        <svg aria-hidden="true" width="56" height="46" viewBox="0 0 56 46" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+          <path d="M15 13C19 9 11 8 15 4M23 13C27 9 19 8 23 2M31 13C35 9 27 8 31 4M6 18H40Q39 38 23 38T6 18ZM40 20C54 16 52 31 36 31M2 42H46"/>
+        </svg>
+        <h2>${title}</h2>
+        <p>In Boston or online, I’d love to hear what you’re working on.</p>
+        <a href="mailto:haejunjung@kaist.ac.kr?subject=Coffee%20chat">haejunjung@kaist.ac.kr<span aria-hidden="true">↗</span></a>
+        <a href="https://www.linkedin.com/in/haejun-jung-662430208/" target="_blank" rel="noopener noreferrer">Connect on LinkedIn<span aria-hidden="true">↗</span></a>
+      </article>`:
       key==='library'?library():
       key==='cv'?'<div class="s-copy s-cv">'+[1,2,3].map(n=>'<img width="1063" height="1375" alt="Curriculum vitae, page '+n+' of 3" src="'+assets+'cv-261203/page-'+n+'.png">').join('')+'<div class="s-reader">'+transcript+'</div></div>':
       '<div class="s-exhibit"><div class="s-wall"></div><div class="s-controls"><button class="s-prev" aria-label="Previous photograph">←</button><button class="s-expand">Look closer</button><button class="s-next" aria-label="Next photograph">→</button></div></div>';

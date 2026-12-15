@@ -223,7 +223,7 @@ export function desk({T,scene:room,box,wood,hit}) {
   mesh(new T.PlaneGeometry(.751,.447),screen,0,.246,.013,lid).castShadow=false
   hit(laptop,'cv')
 
-  const cup=group(.331,.881,-.235)
+  const cup=hit(group(.331,.881,-.235),'coffee')
   surface(0,.001,0,.43,.38,shade,cup)
   const ivory=mat(0xffe2be,0,.21)
   turned([[0,.002],[.056,.002],[.069,.005],[.077,.014],[.083,.036],[.094,.144],[.099,.19],[.096,.195],[.092,.195],[.089,.192],[.083,.131],[.07,.028],[0,.028]],ivory,cup)
