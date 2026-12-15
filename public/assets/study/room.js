@@ -309,7 +309,7 @@ canvas.onpointerup=e=>{
  const click=drag&&!drag.moved;drag=null;canvas.style.cursor='grab';if(!click)return
  const {k,p,photo}=pick(e)
  if(k==='globe')animateDesk.scatter()
- else if(k==='jazz')chooseStudyMusic()
+ else if(k==='jazz'){e.stopPropagation();window.studySound.toggle()}
  else if(k)showStudyContent(k,()=>{},photo)
  else if(p)goal=p
 }
