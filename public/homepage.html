@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark">
 <link rel="preload" as="image" href="/assets/study/start-portrait.webp" media="(aspect-ratio < 4/5)" fetchpriority="high">
 <link rel="preload" as="image" href="/assets/study/start-wide.webp" media="(aspect-ratio >= 4/5)" fetchpriority="high">
-<link rel="modulepreload" href="/assets/study/room.js?v=coffee2">
+<link rel="modulepreload" href="/assets/study/room.js?v=music1">
 <link rel="modulepreload" href="/assets/study/three.module.min.js">
 <link rel="preload" as="image" crossorigin="anonymous" href="/assets/study/materials.webp">
 <link rel="preload" as="image" crossorigin="anonymous" href="/assets/study/brick.webp">
@@ -43,6 +43,18 @@
 #foot{bottom:0;background:linear-gradient(transparent,#080605fa);font-size:13px}
 #tip{position:fixed;pointer-events:none;transform:translate(-50%,-140%);padding:7px 13px;background:#100d0bdd;font:italic 17px Georgia;border-radius:4px}
 #sound{display:flex;align-items:center;gap:10px;min-height:44px;font-size:13px;letter-spacing:.02em}
+#player{display:flex;align-items:center}
+#choose{width:44px;height:44px;margin-right:-10px}
+#choose svg{vertical-align:middle}
+#tracks{position:fixed;inset:auto 3vw 82px auto;margin:0;max-height:calc(100dvh - 96px);width:min(290px,92vw);padding:10px 18px 14px;color:#fff5dc;background:#1b1410f7;border:1px solid #ffdb8f40;border-radius:12px;box-shadow:0 12px 40px #0007}
+#tracks::backdrop{background:#08050230}
+#tracks header,#tracks button{display:flex;align-items:center;justify-content:space-between}
+#tracks header{font:20px Georgia,serif}
+#tracks header button{justify-content:center;font:22px Arial;width:44px;height:44px;margin-right:-12px}
+#tracks [data-track]{width:100%;padding:13px 2px;border-top:1px solid #fff5dc21;text-align:left;font-size:16px}
+#tracks small{display:block;color:#cabca9;font:13px Arial;margin-top:5px}
+#tracks button:hover,#tracks [aria-current=true]{color:#ffdb8f}
+#tracks [aria-current=true]::after{content:'✓';font-size:14px}
 .wave{display:flex;align-items:center;height:18px;gap:3px}
 .wave i{width:2px;height:4px;background:currentColor;border-radius:2px}
 .wave i:nth-child(2){height:10px;animation-delay:-.4s}
@@ -57,17 +69,40 @@
 <div id="preview" aria-hidden="true"></div>
 <canvas id="world" aria-label="Walk around the study"></canvas>
 <header id="head" class="bar"><button id="title" data-view="home">Haejun Jung</button><nav><button data-view="home">Home</button><button data-view="about">About</button><button data-view="library">Library</button><button data-view="gallery">Gallery</button><button data-view="cv">CV</button></nav></header>
-<footer id="foot" class="bar"><button data-view="home">↺　Reset view</button><button data-view="coffee">Grab coffee</button><button id="sound" aria-label="Jazz" aria-pressed="false"><span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span>Jazz off</span></button></footer>
+<footer id="foot" class="bar"><button data-view="home">↺　Reset view</button>
+<div id="player">
+  <button id="sound" aria-label="Music" aria-pressed="false"><span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span>Music off</span></button>
+  <button id="choose" aria-label="Choose music" aria-haspopup="dialog" aria-controls="tracks"><svg width="14" height="9" viewBox="0 0 14 9" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1 8L7 2L13 8"/></svg></button>
+</div></footer>
+<dialog id="tracks" aria-labelledby="music-title">
+  <header><span id="music-title">Choose music</span><button aria-label="Close">×</button></header>
+  <button data-track="folk" aria-current="true"><span><span lang="ko">창가에 머문 오후</span><small>Korean indie folk · Instrumental</small></span></button>
+  <button data-track="jazz"><span>Evening Jazz<small>Piano · Bass · Brushes</small></span></button>
+</dialog>
 <div id="tip" hidden></div>
-<script src="/assets/study/content.js?v=coffee3"></script><script src="/assets/study/audio.js?v=jazz3"></script>
+<script src="/assets/study/content.js?v=coffee3"></script><script src="/assets/study/audio.js?v=music1"></script>
 <script>
-const audioButton=document.querySelector('#sound')
-function toggleStudySound(){
-  const on=window.studySound.toggle()
+const audioButton=document.querySelector('#sound'),tracks=document.querySelector('#tracks')
+const choices=tracks.querySelectorAll('[data-track]')
+function syncMusic(){
+  const on=window.studySound.playing
   audioButton.setAttribute('aria-pressed',String(on))
-  audioButton.lastElementChild.textContent=on?'Jazz on':'Jazz off'
+  audioButton.lastElementChild.textContent=on?'Music on':'Music off'
+  for(const choice of choices)choice.setAttribute('aria-current',String(choice.dataset.track===window.studySound.track))
 }
-audioButton.onclick=toggleStudySound
+function chooseStudyMusic(){
+  tracks.showModal()
+  tracks.querySelector('[aria-current=true]').focus()
+}
+audioButton.onclick=()=>{window.studySound.toggle();syncMusic()}
+document.querySelector('#choose').onclick=chooseStudyMusic
+tracks.querySelector('header button').onclick=()=>tracks.close()
+tracks.onclick=e=>{if(e.target===tracks)tracks.close()}
+for(const choice of choices)choice.onclick=()=>{
+  window.studySound.play(choice.dataset.track)
+  syncMusic()
+  tracks.close()
+}
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>b.dataset.view==='home'?window.resetRoom?.():showStudyContent(b.dataset.view,()=>{}))
-if(window.WebGL2RenderingContext)import('/assets/study/room.js?v=coffee2').catch(error=>console.warn('Study preview only',error))
+if(window.WebGL2RenderingContext)import('/assets/study/room.js?v=music1').catch(error=>console.warn('Study preview only',error))
 </script></body></html>

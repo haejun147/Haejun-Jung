@@ -287,7 +287,7 @@ function pick(e){
  let b=h.object;while(b&&!b.userData.key)b=b.parent
  return {k:b?.userData.key,p:h.point,photo:b?.userData.photo}
 }
-const names={coffee:'Grab coffee',library:'Library',gallery:'Photo gallery',cv:'CV',about:'About',jazz:'Jazz',globe:'Scatter stars'}
+const names={coffee:'Grab coffee',library:'Library',gallery:'Photo gallery',cv:'CV',about:'About',jazz:'Music',globe:'Scatter stars'}
 canvas.onpointerdown=e=>{hover=null;canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,yaw,pitch};tip.hidden=true;goal=null}
 canvas.onpointermove=e=>{
  if(drag){
@@ -309,7 +309,7 @@ canvas.onpointerup=e=>{
  const click=drag&&!drag.moved;drag=null;canvas.style.cursor='grab';if(!click)return
  const {k,p,photo}=pick(e)
  if(k==='globe')animateDesk.scatter()
- else if(k==='jazz')toggleStudySound()
+ else if(k==='jazz')chooseStudyMusic()
  else if(k)showStudyContent(k,()=>{},photo)
  else if(p)goal=p
 }
