@@ -58,10 +58,10 @@
 <canvas id="world" aria-label="Walk around the study"></canvas>
 <header id="head" class="bar"><button id="title" data-view="home">Haejun Jung</button><nav><button data-view="home">Home</button><button data-view="about">About</button><button data-view="library">Library</button><button data-view="gallery">Gallery</button><button data-view="cv">CV</button></nav></header>
 <footer id="foot" class="bar"><button data-view="home">↺　Reset view</button>
-<button id="sound" title="창가에 머문 오후" aria-label="Music" aria-pressed="false"><span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span>Music off</span></button>
+<button id="sound" title="서툴고 미완성인 우리" aria-label="Music" aria-pressed="false"><span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span>Music off</span></button>
 </footer>
 <div id="tip" hidden></div>
-<script src="/assets/study/content.js?v=coffee3"></script><script src="/assets/study/audio.js?v=afternoon1"></script>
+<script src="/assets/study/content.js?v=coffee3"></script><script src="/assets/study/audio.js?v=seotulgo1"></script>
 <script>
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>b.dataset.view==='home'?window.resetRoom?.():showStudyContent(b.dataset.view,()=>{}))
 if(window.WebGL2RenderingContext)import('/assets/study/room.js?v=afternoon1').catch(error=>console.warn('Study preview only',error))
