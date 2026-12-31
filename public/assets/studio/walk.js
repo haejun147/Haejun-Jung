@@ -54,6 +54,13 @@ if(sections.has(initialSection)){
   open(initialSection)
  }
 }
+function fallback(error){
+ console.error(error)
+ canvas.hidden=true
+ $('start').hidden=false
+ $('name').onclick=()=>location.reload()
+ window.officeEntry?.fallback()
+}
 function walk({renderer,scene,camera,targets,props,door}){
  const T=THREE,clamp=T.MathUtils.clamp,ray=new T.Raycaster(),pos=camera.position
  // Fixed globe, moving camera. The browser animates only the lights' opacity
@@ -143,8 +150,12 @@ function walk({renderer,scene,camera,targets,props,door}){
   pitch=tall?-.125:-.105;request()
  }
  function rove(){
-  if(pending||document.hidden)return
-  pending=true;requestAnimationFrame(draw)
+  if(pending||document.hidden||canvas.hidden)return
+  pending=true;requestAnimationFrame(frames?draw:firstDraw)
+ }
+ function firstDraw(ms){
+  // The initial render runs outside the promise that builds the scene.
+  try{draw(ms)}catch(error){fallback(error)}
  }
  request=()=>{dirty=true;rove()}
  function draw(ms){
@@ -182,12 +193,17 @@ function walk({renderer,scene,camera,targets,props,door}){
   if(dirty){
    camera.rotation.set(pitch,yaw,0,'YXZ')
    renderer.render(scene,camera);placeLights();dirty=false;frames++
-   if(frames===1){canvas.classList.add('ready');$('start').hidden=true}
+   if(frames===1){
+    if(renderer.getContext().isContextLost())throw Error('Office graphics context lost')
+    canvas.classList.add('ready')
+    $('start').hidden=true
+    window.officeEntry?.finish()
+   }
   }
   if(keys.size||goal||ms<settle||swinging)rove()
  }
  canvas.onpointerdown=e=>{
-  if(entering)return
+  if(window.officeEntry||entering)return
   canvas.setPointerCapture(e.pointerId);hint.hidden=true;hover=null;goal=null
   pointers.set(e.pointerId,[e.clientX,e.clientY])
   drag={x:e.clientX,y:e.clientY,yaw,pitch,moved:pointers.size>1}
@@ -224,13 +240,13 @@ function walk({renderer,scene,camera,targets,props,door}){
  canvas.onpointercancel=()=>{stop();request()}
  canvas.oncontextmenu=e=>e.preventDefault()
  canvas.onwheel=e=>{
-  if(e.ctrlKey)return
+  if(window.officeEntry||e.ctrlKey)return
   e.preventDefault();hint.hidden=true;goal=hover=null
   translate(clamp(e.deltaX*.002,-.23,.23),clamp(-e.deltaY*.002,-.23,.23))
   settle=performance.now()+140;request()
  }
  addEventListener('keydown',e=>{
-  if(document.querySelector('dialog[open]')||e.ctrlKey||e.metaKey||e.altKey)return
+  if(window.officeEntry||document.querySelector('dialog[open]')||e.ctrlKey||e.metaKey||e.altKey)return
   if(e.code==='Home'||e.code==='Escape'){home();return}
   if(!/^(Key[WASDQE]|Arrow(Left|Right|Up|Down))$/.test(e.code))return
   e.preventDefault();keys.add(e.code);goal=null;hint.hidden=true;request()
@@ -246,5 +262,5 @@ function walk({renderer,scene,camera,targets,props,door}){
  setInterval(update,1000)
  resize();home();update()
 }
-createStudy(canvas).then(walk).catch(error=>{console.error(error);canvas.hidden=true;$('name').onclick=()=>location.reload()})
+Promise.resolve().then(()=>createStudy(canvas)).then(walk).catch(fallback)
 })()

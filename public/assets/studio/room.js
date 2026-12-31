@@ -1,14 +1,20 @@
 // Architectural units are metres. Reuse one texture atlas for the details of the far wall.
 async function createStudy(canvas){
+ window.officeEntry?.advance(24)
  const T=THREE, renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'})
  const scene=new T.Scene(), camera=new T.PerspectiveCamera(39,1,.018,40)
- const images={},loader=new T.TextureLoader()
- await Promise.all(Object.entries(TEXTURES).map(async([k,src])=>{
+ const images={},loader=new T.TextureLoader(),textures=Object.entries(TEXTURES)
+ let loaded=0
+ window.officeEntry?.advance(26)
+ await Promise.all(textures.map(async([k,src])=>{
   const tex=await loader.loadAsync(src)
   tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy())
   images[k]=tex
+  window.officeEntry?.advance(26+Math.round(48*++loaded/textures.length))
  }))
  window.TEXTURES=null
+ // Let the entry meter paint between the heavy room assembly steps.
+ if(window.officeEntry&&!document.hidden)await new Promise(requestAnimationFrame)
  const texture=(w,h,paint)=>{
   const el=document.createElement('canvas');el.width=w;el.height=h;paint(el.getContext('2d'),w,h)
   const map=new T.CanvasTexture(el);map.colorSpace=T.SRGBColorSpace;return map
@@ -167,8 +173,11 @@ async function createStudy(canvas){
  box(0,2.79,.49,6.61,.083,8.16,0x281d18)
  for(let i=-3;i<=3;i++)box(i,2.677,.5,.16,.164,8.1,oak)
  box(0,2.642,back+.088,6.54,.224,.22,oak)
+ window.officeEntry?.advance(82)
+ if(window.officeEntry&&!document.hidden)await new Promise(requestAnimationFrame)
  reading({T,scene,box,wood,brass,texture,light})
  furnish({T,scene,box,wood,hit,images})
+ window.officeEntry?.advance(87)
  const tilt=.108
  scene.getObjectByName('Writing desk').rotation.y=tilt
  const props=makeProps(T,scene,images.earth)
@@ -201,5 +210,6 @@ async function createStudy(canvas){
  }
  scene.updateMatrixWorld(true)
  scene.traverseVisible(o=>{if(o.isMesh)targets.push(o)})
+ window.officeEntry?.advance(92)
  return {renderer,scene,camera,targets,props,door}
 }

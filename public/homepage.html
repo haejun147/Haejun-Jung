@@ -45,6 +45,24 @@ header button:hover,footer button:hover,#display button:hover{color:#ffd097}
 
 #world{position:fixed;inset:0;width:100%;height:100%;cursor:grab;touch-action:none;opacity:0}
 #world.ready{opacity:1}
+#entry:not([hidden]){
+ position:fixed;inset:0;z-index:1000;display:grid;place-items:center;
+ background:radial-gradient(ellipse at 50% 48%,#201811,#100d0a 70%);
+ color:#f7e9d4;transition:opacity .34s ease-in
+}
+.entering :is(#world,header,footer,#lights,#hint,#start){visibility:hidden}
+#entry.leaving{opacity:0;pointer-events:none}
+#entry-meter{width:clamp(185px,23vw,320px);max-width:68vw;text-align:center}
+#entry-track{height:14px;border:1px solid #d5b994;padding:3px}
+#entry-track i{
+ display:block;background:currentColor;height:100%;
+ transform:scaleX(var(--fraction,0));transform-origin:left
+}
+#entry-value{
+ display:block;margin-top:15px;font:400 19px/1.15 Georgia,serif;
+ letter-spacing:.025em;font-variant-numeric:lining-nums tabular-nums
+}
+@media(prefers-reduced-motion:reduce){#entry:not([hidden]){transition:none}}
 #lights{position:fixed;inset:0;pointer-events:none;overflow:hidden;contain:strict}
 #lights i{position:absolute;top:0;left:0;width:4px;height:4px;border-radius:50%;background:#fffde9;box-shadow:0 0 2px 1px #ffd7a1,0 0 6px 2px #ff871ee0,0 0 13px 3px #ff560877}
 @media(prefers-reduced-motion:no-preference){
@@ -85,6 +103,72 @@ body:has(dialog[open]) #lights i{animation-play-state:paused}
 </head>
 <body>
 
+<div id="entry" hidden>
+  <div id="entry-meter" role="progressbar" aria-label="Loading the office" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+    <div id="entry-track"><i></i></div>
+    <span id="entry-value">0%</span>
+  </div>
+</div>
+<script>
+(()=>{
+  const cover=document.getElementById('entry')
+  // Direct links have their own loading and do not draw the office until closed.
+  if(location.hash){cover.remove();return}
+  const meter=document.getElementById('entry-meter'),label=document.getElementById('entry-value')
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+  let goal=0,shown=0,frame=0,last=0,deadline,done=false,scripts=0
+  function clear(){
+    clearTimeout(deadline)
+    cancelAnimationFrame(frame)
+    document.removeEventListener('load',loaded,true)
+    document.removeEventListener('error',failed,true)
+    document.documentElement.classList.remove('entering')
+    delete window.officeEntry
+  }
+  function fallback(){
+    clear()
+    cover.remove()
+  }
+  function paint(now){
+    frame=0
+    // Ease towards completed work only, even on a slow connection.
+    const elapsed=Math.min(64,Math.max(0,now-last))
+    last=now
+    shown=reduced?goal:Math.min(goal,shown+elapsed*.135)
+    const value=Math.floor(shown)
+    meter.style.setProperty('--fraction',value/100)
+    meter.setAttribute('aria-valuenow',value)
+    label.textContent=value+'%'
+    if(value===100){
+      clearTimeout(deadline)
+      deadline=setTimeout(()=>{
+        clear()
+        cover.classList.add('leaving')
+        setTimeout(()=>cover.remove(),reduced?0:360)
+      },150)
+    }else if(shown<goal)frame=requestAnimationFrame(paint)
+  }
+  function advance(value){
+    if(value<=goal||done)return
+    goal=value
+    clearTimeout(deadline)
+    deadline=setTimeout(fallback,30000)
+    if(!frame){last=performance.now();frame=requestAnimationFrame(paint)}
+  }
+  function loaded(event){
+    if(event.target.tagName==='SCRIPT'&&event.target.src)advance(Math.min(22,3+(++scripts)))
+  }
+  function failed(event){
+    if(event.target.tagName==='SCRIPT'&&event.target.src.endsWith('/walk.js'))fallback()
+  }
+  document.documentElement.classList.add('entering')
+  cover.hidden=false
+  document.addEventListener('load',loaded,true)
+  document.addEventListener('error',failed,true)
+  window.officeEntry={advance,finish(){advance(100);done=true},fallback}
+  advance(3)
+})()
+</script>
 <div id="start"></div>
 <canvas id="world" aria-label="Haejun Jung’s studio, use WASD to walk or drag to look around" tabindex="0"></canvas>
 <div id="lights" aria-hidden="true"></div>
