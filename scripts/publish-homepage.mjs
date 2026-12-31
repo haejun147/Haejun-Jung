@@ -11,6 +11,5 @@ if (!approved.includes('id="world"') || !legacy.includes('id="root"')) {
   throw new Error('Expected the approved homepage and the freshly built React entry.');
 }
 
-copyFileSync(index, new URL('legacy.html', dist));
 copyFileSync(homepage, index);
-console.log(`Published approved homepage to ${fileURLToPath(index)}; React preserved in legacy.html.`);
+console.log(`Published approved homepage to ${fileURLToPath(index)}.`);

@@ -17,7 +17,5 @@ window.TEXTURES = {
   "p14": "/assets/homepage/gallery/14-grid.jpg",
   "p15": "/assets/homepage/gallery/15-grid.jpg",
   "p16": "/assets/homepage/gallery/16-grid.jpg",
-  "p17": "/assets/homepage/gallery/17-grid.jpg",
-  "p18": "/assets/homepage/gallery/18-grid.jpg",
   "p19": "/assets/homepage/gallery/19-grid.jpg"
 };

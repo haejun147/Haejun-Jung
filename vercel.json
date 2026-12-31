@@ -1,5 +1,7 @@
 {
   "redirects": [
+    { "source": "/blog", "destination": "/", "statusCode": 301 },
+    { "source": "/blog/(.*)", "destination": "/", "statusCode": 301 },
     { "source": "/cv", "destination": "/", "statusCode": 301 },
     { "source": "/cv/", "destination": "/", "statusCode": 301 },
     { "source": "/cv.html", "destination": "/", "statusCode": 301 },
@@ -16,8 +18,5 @@
     { "source": "/Haejun_Jung_CV_:edition.pdf", "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }] },
     { "source": "/assets/homepage/cv/:file*", "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }] },
     { "source": "/assets/homepage/cv-:edition/:file*", "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }] }
-  ],
-  "rewrites": [
-    { "source": "/((?!homepage\\.html|legacy\\.html|assets/|api/|rss\\.xml|sitemap\\.xml|favicon\\.webp|.*\\.pdf|.*\\.jpeg|.*\\.png).*)", "destination": "/legacy.html" }
   ]
 }

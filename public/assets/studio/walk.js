@@ -14,7 +14,11 @@ function open(key,photo,record=true){
   const method=previous?'replaceState':'pushState'
   history[method]({studyView:key,photo},'',studyURL+'#'+key)
  }
- if(previous)previous.close()
+ if(previous){
+  previous.close()
+  // A new section may reuse this id before the queued close event fires.
+  if(previous.id==='study-view')previous.remove()
+ }
  if(key==='globe'){
   const frame=$('atlas').querySelector('iframe')
   if(!frame.getAttribute('src'))frame.src='/assets/studio/atlas.html'
@@ -33,7 +37,10 @@ addEventListener('popstate',event=>{
 document.addEventListener('close',event=>{
  if(event.target.parentElement===document.body&&history.state?.studyView&&!document.querySelector('body>dialog[open]'))history.back()
 },true)
-document.querySelectorAll('[data-view]').forEach(el=>el.onclick=()=>open(el.dataset.view))
+document.addEventListener('click',event=>{
+ const link=event.target.closest('[data-view]')
+ if(link)open(link.dataset.view)
+})
 $('name').onclick=()=>home()
 $('close').onclick=()=>$('display').close()
 $('art').querySelector('button').onclick=()=>$('art').close()
@@ -61,7 +68,7 @@ function fallback(error){
  $('name').onclick=()=>location.reload()
  window.officeEntry?.fallback()
 }
-function walk({renderer,scene,camera,targets,props,door}){
+function walk({renderer,scene,camera,targets,props,door,loadPrints}){
  const T=THREE,clamp=T.MathUtils.clamp,ray=new T.Raycaster(),pos=camera.position
  // Fixed globe, moving camera. The browser animates only the lights' opacity
  // between movements, leaving the WebGL canvas asleep between clock ticks.
@@ -198,6 +205,7 @@ function walk({renderer,scene,camera,targets,props,door}){
     canvas.classList.add('ready')
     $('start').hidden=true
     window.officeEntry?.finish()
+    requestAnimationFrame(()=>loadPrints(request))
    }
   }
   if(keys.size||goal||ms<settle||swinging)rove()

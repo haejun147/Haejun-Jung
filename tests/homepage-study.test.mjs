@@ -64,7 +64,10 @@ test('study and gallery texture maps cover all 19 prints and use local images', 
 
 test('library cover and CV pages link to the published edition', () => {
   const pdf = '/Haejun_Jung_CV_261203.pdf';
-  assert.ok(read(studio + 'pages.js').includes('href="' + pdf + '"'));
+  const pages = read(studio + 'pages.js');
+  assert.ok(pages.includes('href="' + pdf + '"'));
+  assert.ok(pages.includes('Ph.D. in Business and Technology Management'));
+  assert.ok(pages.includes('PEER-REVIEWED PUBLICATIONS'));
   checkFile(pdf);
   assert.ok(read(studio + 'collection.js').includes('/assets/homepage/book_updated.png'));
   for (let n = 1; n <= 3; n++) checkFile('/assets/homepage/cv-261203/page-' + n + '.png');
@@ -84,6 +87,7 @@ test('café artwork is deferred and the invitation remains in the menu', () => {
     assert.ok(read(studio + 'cafe.js').includes("'cafe-" + script + "'"));
   }
   const pages = read(studio + 'pages.js');
+  assert.match(pages, /<address>Haejun Jung<\/address>\s*<button [^>]*data-view="coffee">Coffee sometime\?<\/button>/);
   assert.match(pages, /href="mailto:hgu\.haejun@gmail\.com\?/);
   assert.match(pages, /href="https:\/\/www\.linkedin\.com\/in\//);
   assert.ok(pages.includes('mountCafe(dialog,coffee)'));

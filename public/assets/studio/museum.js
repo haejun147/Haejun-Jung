@@ -1,12 +1,10 @@
 (()=>{
- // Only the existing study prints are shared. Other hall resources stay off the critical path.
- const shared=Object.fromEntries(Object.entries(window.TEXTURES||{}).filter(([id])=>/^p\d+$/.test(id)))
  let pending
  function galleryAssets(){
    if(!pending)pending=new Promise((resolve,reject)=>{
      const script=document.createElement('script')
      script.src='/assets/studio/stones.js'
-     script.onload=()=>resolve({...shared,...window.HALL_ASSETS})
+     script.onload=()=>resolve(window.HALL_ASSETS)
      script.onerror=()=>{pending=null;reject(Error('Unable to load the exhibition'))}
      document.head.append(script)
    })
@@ -63,9 +61,11 @@
      const T=window.THREE
      if(!T||!window.WebGLRenderingContext)return flat()
      const assets=await galleryAssets()
-     const paths=photos.map((_,i)=>assets['p'+(i+1)])
+     // A missing preview can use its original image inside the exhibition.
+     const previews=photos.map((_,i)=>loadStudyPrint(i+1,assets['p'+(i+1)])
+       .catch(()=>decode('/assets/homepage/gallery/'+String(i+1).padStart(2,'0')+'-large.jpg')))
      const [atlas,studyImage,skyImage,...images]=await Promise.all([
-       decode(assets.atlas),decode(assets.study).catch(()=>null),decode(assets.sky).catch(()=>null),...paths.map(decode)
+       decode(assets.atlas),decode(assets.study).catch(()=>null),decode(assets.sky).catch(()=>null),...previews
      ])
      if(!dialog.open)return
      renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'})
@@ -126,7 +126,7 @@
        canvas.focus({preventScroll:true})
      }
      resize()
-     ui=window.museumUI(dialog,photos,paths,{study,visit,showRoom:n=>visitor.goTo(entrance(n)),stop:()=>visitor.stop()})
+     ui=window.museumUI(dialog,photos,images.map(image=>image.src),{study,visit,showRoom:n=>visitor.goTo(entrance(n)),stop:()=>visitor.stop()})
      visitor=window.museumVisitor({canvas,camera,render,hit,canStand:hall.canStand,inspect:ui.inspect,
        enabled:ui.enabled,door:hall.door,leave:()=>dialog.close()})
      if(Number.isInteger(initial)&&photos[initial])visit(initial,true)

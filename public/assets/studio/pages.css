@@ -68,6 +68,14 @@ button.s-close{
 .s-bio{width:min(59%,843px);margin-right:3%}
 .s-bio p{max-width:58ch;color:#3f3329}
 .s-bio address{margin-top:1em;font:400 clamp(26px,2.3vw,38px)/1.25 "Bradley Hand","Segoe Print",cursive;letter-spacing:-.045em;color:#554235;transform:rotate(-2deg);transform-origin:0 50%}
+.s-bio .s-invite{
+  display:block;min-height:44px;
+  font:400 clamp(16px,1.22vw,20px)/1.25 var(--display-font);
+  color:#834326;text-decoration:underline;text-decoration-color:#83432685;
+  text-decoration-thickness:1px;text-underline-offset:.24em;
+}
+.s-bio .s-invite:hover,.s-bio .s-invite:focus-visible{text-decoration-color:currentColor}
+.s-bio .s-invite:focus-visible{outline:1px solid currentColor;outline-offset:3px}
 .s-bio ::selection{background:#f1c27882}
 
 @media(max-aspect-ratio:7/5){

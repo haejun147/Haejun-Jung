@@ -8,8 +8,10 @@ import test from 'node:test';
 const root = new URL('../', import.meta.url);
 const config = JSON.parse(readFileSync(new URL('vercel.json', root), 'utf8'));
 
-test('only obsolete CV and duplicate HTML URLs receive new permanent redirects', () => {
+test('retired blog, CV and duplicate HTML URLs redirect permanently to the studio', () => {
   assert.deepEqual(config.redirects, [
+    { source: '/blog', destination: '/', statusCode: 301 },
+    { source: '/blog/(.*)', destination: '/', statusCode: 301 },
     { source: '/cv', destination: '/', statusCode: 301 },
     { source: '/cv/', destination: '/', statusCode: 301 },
     { source: '/cv.html', destination: '/', statusCode: 301 },
@@ -30,17 +32,16 @@ test('noindex applies only to CV files and previews, leaving the homepage indexa
   })));
 });
 
-test('existing legacy rewrite continues to support blog paths and resource exclusions', () => {
-  assert.deepEqual(config.rewrites, [{
-    source: '/((?!homepage\\.html|legacy\\.html|assets/|api/|rss\\.xml|sitemap\\.xml|favicon\\.webp|.*\\.pdf|.*\\.jpeg|.*\\.png).*)',
-    destination: '/legacy.html',
-  }]);
-  const pattern = new RegExp(`^${config.rewrites[0].source}$`);
-  for (const path of ['/blog', '/blog/existing-post']) assert.ok(pattern.test(path), path);
-  for (const path of ['/api/chat', '/assets/homepage/gallery/01-grid.jpg', '/sitemap.xml', '/rss.xml', '/Haejun_Jung_CV_261203.pdf']) assert.equal(pattern.test(path), false, path);
+test('blog redirects include encoded posts and leave assets, APIs and unknown paths alone', () => {
+  assert.deepEqual(config.rewrites ?? [], []);
+  const blog = config.redirects.filter(rule => rule.source.startsWith('/blog'));
+  const matches = path => blog.some(rule => new RegExp('^' + rule.source + '$').test(path));
+  const post = '/blog/' + encodeURIComponent('내가-선택하지-않은-자리에서');
+  for (const path of ['/blog', '/blog/', post, post + '/', '/blog/2026/old-post']) assert.ok(matches(path), path);
+  for (const path of ['/', '/missing', '/blog-images/picture.png', '/api/blog', '/assets/homepage/gallery/01-grid.jpg', '/sitemap.xml', '/rss.xml', '/Haejun_Jung_CV_261203.pdf']) assert.equal(matches(path), false, path);
 });
 
-test('publication retains legacy output and sitemap keeps blog pages while omitting obsolete CV', () => {
+test('publication only lists the studio and keeps archived posts out of the RSS feed', () => {
   const fixture = mkdtempSync(join(tmpdir(), 'homepage-seo-'));
   try {
     mkdirSync(join(fixture, 'scripts'));
@@ -49,6 +50,7 @@ test('publication retains legacy output and sitemap keeps blog pages while omitt
     for (const name of ['publish-homepage.mjs', 'generate-feeds.mjs']) copyFileSync(new URL(`scripts/${name}`, root), join(fixture, 'scripts', name));
     const homepage = readFileSync(new URL('public/homepage.html', root), 'utf8');
     assert.match(homepage, /id="world"/);
+    assert.doesNotMatch(homepage, /application\/rss\+xml/);
     const legacy = '<div id="root"></div>';
     writeFileSync(join(fixture, 'dist', 'homepage.html'), homepage);
     writeFileSync(join(fixture, 'dist', 'index.html'), legacy);
@@ -56,13 +58,13 @@ test('publication retains legacy output and sitemap keeps blog pages while omitt
     execFileSync(process.execPath, [join(fixture, 'scripts', 'publish-homepage.mjs')]);
     execFileSync(process.execPath, [join(fixture, 'scripts', 'generate-feeds.mjs')]);
     assert.equal(readFileSync(join(fixture, 'dist', 'index.html'), 'utf8'), homepage);
-    assert.equal(readFileSync(join(fixture, 'dist', 'legacy.html'), 'utf8'), legacy);
+    assert.equal(existsSync(join(fixture, 'dist', 'legacy.html')), false);
     assert.ok(existsSync(join(fixture, 'dist', 'homepage.html')));
     const sitemap = readFileSync(join(fixture, 'dist', 'sitemap.xml'), 'utf8');
-    assert.deepEqual([...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(match => match[1]), ['https://www.haejunjung.com/', 'https://www.haejunjung.com/blog', 'https://www.haejunjung.com/blog/old-post']);
+    assert.deepEqual([...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(match => match[1]), ['https://www.haejunjung.com/']);
     const rss = readFileSync(join(fixture, 'dist', 'rss.xml'), 'utf8');
-    assert.match(rss, /<title>Old post<\/title>/);
-    assert.match(rss, /<link>https:\/\/www.haejunjung.com\/blog\/old-post<\/link>/);
+    assert.match(rss, /<link>https:\/\/www\.haejunjung\.com\/<\/link>/);
+    assert.doesNotMatch(rss, /<item>|Old post|\/blog/);
   } finally {
     rmSync(fixture, { recursive: true, force: true });
   }

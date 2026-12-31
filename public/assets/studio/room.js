@@ -1,9 +1,28 @@
+// The office and gallery can request the same print while it is still decoding.
+const loadStudyPrint=(()=>{
+ const paths=Object.fromEntries(Object.entries(window.TEXTURES).filter(([id])=>/^p\d+$/.test(id)))
+ const pending=new Map()
+ return function(n,src){
+  if(!pending.has(n)){
+   const image=new Image()
+   const task=(async()=>{
+    image.src=src||paths['p'+n]
+    await image.decode()
+    return image
+   })()
+   pending.set(n,task)
+   task.catch(()=>pending.delete(n))
+  }
+  return pending.get(n)
+ }
+})()
+
 // Architectural units are metres. Reuse one texture atlas for the details of the far wall.
 async function createStudy(canvas){
  window.officeEntry?.advance(24)
  const T=THREE, renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'})
  const scene=new T.Scene(), camera=new T.PerspectiveCamera(39,1,.018,40)
- const images={},loader=new T.TextureLoader(),textures=Object.entries(TEXTURES)
+ const images={},loader=new T.TextureLoader(),textures=Object.entries(TEXTURES).filter(([id])=>!/^p\d+$/.test(id))
  let loaded=0
  window.officeEntry?.advance(26)
  await Promise.all(textures.map(async([k,src])=>{
@@ -154,6 +173,7 @@ async function createStudy(canvas){
  const bench=box(0,.473,back+.815,.88,.086,.351,0x221d1c)
  for(const side of [-1,1])for(const dir of [-1,1])box(.382*side,.222,back+.815+.11*dir,.043,.46,.043,black)
  // Side and rear exhibition walls, with alternating art prints and warm spots.
+ const mounts=new Map()
  for (const [x,z,angle,span,nums] of [[3.26,.48,-Math.PI/2,8.08,[8,15,6,10]],[-3.26,.48,Math.PI/2,8.08,[7,3,1,16]],[0,4.5,Math.PI,6.62,[19,14,9,4]]]){
   const g=shape(x,0,z,angle)
   box(0,1.4,-.052,span,2.8,.1,wall,g)
@@ -161,13 +181,28 @@ async function createStudy(canvas){
   for(const h of [.07,.64,2.55])box(0,h,.06,span,.084,.108,wood,g)
   for(let x=-span/2;x<span/2;x+=.48)box(x,.31,.048,.03,.58,.034,wood,g)
   for(let i=0;i<nums.length;i++){
-   const n=nums[i],map=images['p'+n],w=Math.min(1.25,map.image.width/map.image.height*1.03),h=w*map.image.height/map.image.width
+   // Reserve the original print dimensions before batching the frame geometry.
+   const n=nums[i],ratio=n===4?506/900:n===6||n===16?4/3:3/4
+   const w=Math.min(1.25,ratio*1.03),h=w/ratio
    const m=new T.Group();m.position.set((i-1.5)*span*.226,1.6,.069);g.add(m);hit(m,'gallery',n-1)
    box(0,0,0,w+.15,h+.15,.074,0x140f0c,m)
    box(0,0,.04,w+.11,h+.11,.01,0xebd5b7,m)
-   item(new T.PlaneGeometry(w,h),mapMat(map,0xdec6b2),0,0,.047,m)
+   const mount=mapMat(null,0x433327)
+   item(new T.PlaneGeometry(w,h),mount,0,0,.047,m)
+   mounts.set(n,mount)
    box(0,.69,.08,.41,.034,.12,brass,m)
    box(0,.672,.09,.36,.005,.07,new T.MeshBasicMaterial({color:0xffe0a2}),m)
+  }
+ }
+ function loadPrints(request){
+  for(const [n,mount] of mounts){
+   loadStudyPrint(n).then(image=>{
+    const map=new T.Texture(image)
+    map.colorSpace=T.SRGBColorSpace;map.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy())
+    map.needsUpdate=true
+    mount.color.set(0xdec6b2);mount.map=map;mount.needsUpdate=true
+    request()
+   },()=>{/* Keep this frame mounted and clickable if its preview is unavailable. */})
   }
  }
  box(0,2.79,.49,6.61,.083,8.16,0x281d18)
@@ -211,5 +246,5 @@ async function createStudy(canvas){
  scene.updateMatrixWorld(true)
  scene.traverseVisible(o=>{if(o.isMesh)targets.push(o)})
  window.officeEntry?.advance(92)
- return {renderer,scene,camera,targets,props,door}
+ return {renderer,scene,camera,targets,props,door,loadPrints}
 }
