@@ -1,0 +1,23 @@
+window.TEXTURES = {
+  "wall": "/assets/studio/wall.webp",
+  "earth": "/assets/studio/earth.jpg",
+  "screen": "/assets/studio/screen.webp",
+  "brick": "/assets/study/brick.webp",
+  "grain": "/assets/study/materials.webp",
+  "jazz": "/assets/study/jazz-print.webp",
+  "foyer": "/assets/studio/foyer.jpg",
+  "p1": "/assets/homepage/gallery/01-grid.jpg",
+  "p3": "/assets/homepage/gallery/03-grid.jpg",
+  "p4": "/assets/homepage/gallery/04-grid.jpg",
+  "p6": "/assets/homepage/gallery/06-grid.jpg",
+  "p7": "/assets/homepage/gallery/07-grid.jpg",
+  "p8": "/assets/homepage/gallery/08-grid.jpg",
+  "p9": "/assets/homepage/gallery/09-grid.jpg",
+  "p10": "/assets/homepage/gallery/10-grid.jpg",
+  "p14": "/assets/homepage/gallery/14-grid.jpg",
+  "p15": "/assets/homepage/gallery/15-grid.jpg",
+  "p16": "/assets/homepage/gallery/16-grid.jpg",
+  "p17": "/assets/homepage/gallery/17-grid.jpg",
+  "p18": "/assets/homepage/gallery/18-grid.jpg",
+  "p19": "/assets/homepage/gallery/19-grid.jpg"
+};

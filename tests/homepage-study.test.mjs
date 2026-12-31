@@ -1,26 +1,68 @@
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
 
-const asset = path => new URL('../public/' + path, import.meta.url);
-const read = path => readFileSync(asset(path),'utf8');
-const html = read('homepage.html');
+const asset = path => new URL('../public' + path, import.meta.url);
+const read = path => readFileSync(asset(path), 'utf8');
+const checkFile = path => assert.ok(existsSync(asset(path)), path);
+const html = read('/homepage.html');
+const studio = '/assets/studio/';
+
 test('study is the canonical homepage with CV available only on demand', () => {
   assert.ok(html.includes('rel="canonical" href="https://www.haejunjung.com/"'));
   assert.ok(html.includes('id="world"'));
-  assert.doesNotMatch(html,/href="\/cv|noindex|design-preview/);
-  for(const view of ['home','about','cv','library','gallery']) assert.ok(html.includes('data-view="'+view+'"'));
-  new vm.Script(html.match(/<script>([\s\S]*?)<\/script>/)[1]);
+  assert.match(html, /<button id="reset">Home<\/button>/);
+  assert.doesNotMatch(html, /href="\/cv|\.pdf|noindex/i);
+  for (const view of ['about', 'cv', 'library', 'gallery', 'globe']) {
+    assert.ok(html.includes('data-view="' + view + '"'), view);
+  }
 });
-test('study dependencies and fallback exist at production paths', () => {
-  const room = read('assets/study/room.js');
-  const content = read('assets/study/content.js');
-  assert.doesNotMatch(room+content,/design-preview/);
-  assert.match(room,/new URL\(file, import.meta.url\)/);
-  for(const [,path] of html.matchAll(/\/assets\/study\/([\w.-]+)/g)) assert.ok(existsSync(asset('assets/study/'+path)),path);
-  for(const [,file] of room.matchAll(/(?:asset\('|from '\.\/)([\w.-]+)/g)) assert.ok(existsSync(asset('assets/study/'+file)),file);
-  for(const [,file] of content.matchAll(/href="\/(\w+\.pdf)"/g)) assert.ok(existsSync(asset(file)),file);
-  for(let n=1;n<=19;n++) for(const size of ['large','grid']) assert.ok(existsSync(asset('assets/homepage/gallery/'+String(n).padStart(2,'0')+'-'+size+'.jpg')));
-  for(let n=1;n<=3;n++) assert.ok(existsSync(asset('assets/homepage/cv-261203/page-'+n+'.png')));
+
+test('studio scripts parse, text is upright and dependencies resolve in production', () => {
+  const sources = readdirSync(asset(studio)).filter(name => /\.(js|css|html)$/.test(name) && name !== 'three.js');
+  for (const path of ['/homepage.html', '/assets/study/audio.js', ...sources.map(name => studio + name)]) {
+    const source = read(path);
+    assert.doesNotMatch(source, /design-preview|study-preview|room-3d|\b(?:italic|oblique)\b/i, path);
+    if (path.endsWith('.js')) new vm.Script(source, { filename: path });
+    if (path.endsWith('.html')) {
+      for (const [, script] of source.matchAll(/<script>([\s\S]*?)<\/script>/g)) {
+        new vm.Script(script, { filename: path });
+      }
+    }
+    for (const [, file] of source.matchAll(/(?:url\(['"]?|(?:src|href)=['"])([\w./-]+\.(?:js|css|html|jpg|webp|png|ico))\b/g)) {
+      checkFile(new URL(file, 'https://www.haejunjung.com' + path).pathname);
+    }
+    for (const [file] of source.matchAll(/\/assets\/[\w./-]+\.\w+/g)) checkFile(file);
+  }
+  assert.match(read(studio + 'pages.css'), /#study-view em\s*\{\s*font-style:\s*normal/);
+  for (const file of ['walk.js', 'textures.js', 'screen.html', 'arrival.jpg', 'arrival-mobile.jpg']) {
+    assert.ok(html.includes(studio + file), file);
+  }
+  assert.ok(html.includes('/assets/study/audio.js'));
+  checkFile('/assets/study/seotulgo.mp3');
+});
+
+test('study and gallery texture maps cover all 19 prints and use local images', () => {
+  const window = {};
+  for (const file of ['textures.js', 'stones.js']) vm.runInNewContext(read(studio + file), { window });
+  const textures = { ...window.TEXTURES, ...window.HALL_ASSETS };
+  for (const key of ['wall', 'earth', 'screen', 'brick', 'grain', 'jazz', 'foyer', 'atlas']) assert.ok(textures[key], key);
+  for (const file of Object.values(textures)) {
+    assert.match(file, /^\/assets\//);
+    checkFile(file);
+  }
+  for (let n = 1; n <= 19; n++) {
+    const base = '/assets/homepage/gallery/' + String(n).padStart(2, '0');
+    assert.equal(textures['p' + n], base + '-grid.jpg');
+    checkFile(base + '-large.jpg');
+  }
+});
+
+test('library cover and CV pages link to the published edition', () => {
+  const pdf = '/Haejun_Jung_CV_261203.pdf';
+  assert.ok(read(studio + 'pages.js').includes('href="' + pdf + '"'));
+  checkFile(pdf);
+  assert.ok(read(studio + 'collection.js').includes('/assets/homepage/book_updated.png'));
+  for (let n = 1; n <= 3; n++) checkFile('/assets/homepage/cv-261203/page-' + n + '.png');
 });

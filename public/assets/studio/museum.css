@@ -1,0 +1,98 @@
+#study-view.is-museum{
+  --museum-bottom:max(env(safe-area-inset-bottom),2.3dvh,12px);
+  overflow:hidden;background:#161411;color:#fffaf1;
+}
+.is-museum .s-top{
+  position:absolute;inset:0 0 auto;justify-content:flex-end;
+  background:none;pointer-events:none;
+}
+.is-museum .s-top span{display:none}
+.is-museum .s-close{
+  pointer-events:auto;color:#fff;
+  filter:drop-shadow(0 1px 2px #000) drop-shadow(0 0 7px #251f19);
+}
+.is-museum .s-body,.is-museum .museum-world{
+  position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;
+}
+.is-museum .museum-entry:before{
+  content:"";position:absolute;inset:-6px;
+  background:center/cover url("foyer.jpg");filter:blur(4px) brightness(.78);
+}
+@media(max-aspect-ratio:17/20){
+  .is-museum .museum-entry:before{background-image:url("foyer-mobile.jpg")}
+}
+.is-museum .museum-entry:has(.ready):before{visibility:hidden;transition:visibility 0s .36s}
+.is-museum .museum-world{display:block;opacity:0;touch-action:none;cursor:grab;outline:none}
+.is-museum .museum-world.ready{opacity:1}
+@media(prefers-reduced-motion:no-preference){
+  .is-museum .museum-world:not([style*="opacity"]){transition:opacity .35s}
+}
+
+.is-museum .museum-controls{
+  position:absolute;inset:auto 0 0;display:flex;align-items:center;
+  gap:clamp(22px,2.4vw,44px);pointer-events:none;
+  padding:7dvh var(--side) var(--museum-bottom) max(var(--side),env(safe-area-inset-left));
+  background:linear-gradient(transparent,rgba(17,13,10,.63));
+}
+.is-museum .museum-controls button{
+  min-height:46px;pointer-events:auto;text-shadow:0 1px 6px #160f08;
+}
+.is-museum .museum-room{
+  position:relative;opacity:.74;transition:opacity .2s;
+  font:400 clamp(20px,1.7vw,30px)/1.2 var(--display-font);letter-spacing:-.025em;
+}
+.is-museum .museum-room[aria-pressed=true],.is-museum .museum-room:hover{opacity:1}
+.is-museum .museum-room[aria-pressed=true]::after{
+  position:absolute;content:"";inset:calc(50% + .72em) 0 auto;
+  height:1px;background:currentColor;
+}
+.is-museum .museum-index{
+  margin-left:auto;margin-right:-14px;width:46px;display:grid;place-items:center;
+}
+.is-museum .museum-index svg{width:18px;filter:drop-shadow(0 1px 3px #0009)}
+
+.is-museum .museum-modal{
+  inset:0;margin:0;padding:0;border:0;max-width:none;max-height:none;
+  width:100%;height:100%;height:100dvh;overscroll-behavior:contain;
+  color:inherit;background:#131210;font:inherit;
+}
+.is-museum .museum-modal::backdrop{background:#131210}
+.is-museum .museum-grid{
+  --gap:clamp(16px,3vmin,46px);
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--gap);
+  align-content:center;min-height:100%;
+  padding:max(var(--bar),calc(var(--crest) + 46px)) var(--side) var(--bar);
+}
+.is-museum .museum-grid button{
+  height:max(92px,calc((100dvh - 2 * var(--bar) - 3 * var(--gap)) / 4));
+}
+.is-museum .museum-grid img{
+  display:block;width:100%;height:100%;object-fit:contain;
+}
+@media(max-aspect-ratio:1/1){
+  .is-museum .museum-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .is-museum .museum-grid button{
+    height:max(88px,calc((100dvh - 2 * var(--bar) - 6 * var(--gap)) / 7));
+  }
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+  .is-museum .museum-grid img{transition:transform .25s}
+  .is-museum .museum-grid button:hover img{transform:scale(1.04)}
+}
+.is-museum .museum-viewer[open]{
+  display:grid;grid-template: minmax(0,1fr) auto / minmax(0,1fr);
+  padding:calc(var(--crest) + 46px) var(--side) var(--museum-bottom);
+  gap:var(--museum-bottom);
+}
+.is-museum .museum-viewer img{
+  display:block;width:100%;height:100%;object-fit:contain;
+  touch-action:pan-y pinch-zoom;user-select:none;
+}
+.is-museum .museum-pager{
+  display:flex;align-items:center;justify-content:center;gap:12px;
+  font:400 13px/1.4 "Helvetica Neue",Arial,sans-serif;
+  font-variant-numeric:tabular-nums;letter-spacing:.07em;
+}
+.is-museum .museum-pager button{display:grid;place-items:center;width:46px;height:46px}
+.is-museum .museum-pager svg{width:17px}
+.is-museum .museum-pager button:last-child svg{transform:rotate(180deg)}

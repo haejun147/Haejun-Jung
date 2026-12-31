@@ -1,17 +1,11 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark">
-<link rel="preload" as="image" href="/assets/study/start-portrait.webp" media="(aspect-ratio < 4/5)" fetchpriority="high">
-<link rel="preload" as="image" href="/assets/study/start-wide.webp" media="(aspect-ratio >= 4/5)" fetchpriority="high">
-<link rel="modulepreload" href="/assets/study/room.js?v=afternoon1">
-<link rel="modulepreload" href="/assets/study/three.module.min.js">
-<link rel="preload" as="image" crossorigin="anonymous" href="/assets/study/materials.webp">
-<link rel="preload" as="image" crossorigin="anonymous" href="/assets/study/brick.webp">
-<link rel="preload" as="image" crossorigin="anonymous" href="/assets/study/spines.webp">
-<link rel="preload" as="image" crossorigin="anonymous" href="/assets/study/jazz-print.webp">
-<link rel="preload" as="image" crossorigin="anonymous" href="/assets/study/day.webp">
-<link rel="preload" as="image" crossorigin="anonymous" href="/assets/study/night.webp">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="preload" as="image" href="/assets/studio/arrival.jpg" media="(aspect-ratio > 7/10)" fetchpriority="high">
+<link rel="preload" as="image" href="/assets/studio/arrival-mobile.jpg" media="(aspect-ratio <= 7/10)" fetchpriority="high">
 <title>Haejun Jung</title>
 <meta name="description" content="Personal website of Haejun Jung, Ph.D. Candidate at KAIST.">
 <link rel="canonical" href="https://www.haejunjung.com/">
@@ -26,43 +20,114 @@
 <link rel="icon" type="image/png" href="/favicon-512.png" sizes="512x512">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="alternate" type="application/rss+xml" title="Haejun Jung Blog" href="/rss.xml">
-
 <style>
-*{box-sizing:border-box}body{margin:0;overflow:hidden;color:#fff5dc;background:#100d0b;font:14px Arial,sans-serif}button{background:none;border:0;color:inherit;font:inherit;cursor:pointer}
-#preview{position:fixed;inset:0;background:url(/assets/study/start-wide.webp) center/cover no-repeat}
-@media(aspect-ratio < 4/5){#preview{background-image:url(/assets/study/start-portrait.webp)}}
-@media(4/5 <= aspect-ratio <= 8/5){#preview{background-size:auto 118%}}
-#world.ready{opacity:1;pointer-events:auto}
-@media(prefers-reduced-motion:no-preference){#world{transition:opacity .22s}}
-#world{opacity:0;pointer-events:none;display:block;touch-action:none;cursor:grab;width:100%;height:100%;position:fixed;inset:0}
-.bar{position:fixed;left:0;right:0;display:flex;align-items:center;justify-content:space-between;pointer-events:none;padding:24px 3vw;text-shadow:0 1px 6px #000;gap:14px}
-.bar button{pointer-events:auto;padding:8px 0;text-shadow:inherit;border-bottom:1px solid transparent}
-.bar button:hover,.bar button[aria-pressed=true]{color:#ffdb8f;border-color:currentColor}
-.bar nav{display:flex;gap:2vw}#title{font:26px Georgia;letter-spacing:-1px}
-#head{top:0;background:linear-gradient(#090605e8,transparent)}
-#foot{bottom:0;background:linear-gradient(transparent,#080605fa);font-size:13px}
-#tip{position:fixed;pointer-events:none;transform:translate(-50%,-140%);padding:7px 13px;background:#100d0bdd;font:italic 17px Georgia;border-radius:4px}
-#sound{display:flex;align-items:center;gap:10px;min-height:44px;font-size:13px;letter-spacing:.02em}
-.wave{display:flex;align-items:center;height:18px;gap:3px}
-.wave i{width:2px;height:4px;background:currentColor;border-radius:2px}
-.wave i:nth-child(2){height:10px;animation-delay:-.4s}
-.wave i:nth-child(3){height:16px;animation-delay:-.2s}
-.wave i:nth-child(4){height:8px;animation-delay:-.6s}
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#120e0a;color:#fff9ef;font:15px/1.4 "Helvetica Neue",Arial,sans-serif}
+button{color:inherit;font:inherit;letter-spacing:inherit;background:none;padding:0;border:0;cursor:pointer}
+button:focus-visible{outline:2px solid #ffdcab;outline-offset:3px}
+header,footer{position:fixed;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:0 3.4vw;pointer-events:none;text-shadow:0 1px 8px #18120e}
+header{top:0;padding-top:max(env(safe-area-inset-top),2vh);padding-bottom:6vh;background:linear-gradient(#080604ba,transparent)}
+footer{bottom:0;padding-bottom:max(env(safe-area-inset-bottom),2vh);padding-top:6vh;background:linear-gradient(transparent,#070503bd);font-size:13px}
+nav{display:flex;gap:clamp(18px,2.5vw,50px)}
+header button,footer button,#display button{min-height:44px;pointer-events:auto;text-shadow:inherit;transition:color .2s}
+header button:hover,footer button:hover,#display button:hover{color:#ffd097}
+#name{font:normal clamp(27px,2.25vw,46px)/1.1 Georgia,serif;letter-spacing:-.055em}
+#sound{display:flex;gap:10px;align-items:center}
+.wave{display:flex;align-items:center;gap:3px;height:22px}
+.wave i{width:2px;height:5px;border-radius:2px;background:currentColor}
+.wave i:nth-child(2){height:12px;animation-delay:-.4s}
+.wave i:nth-child(3){height:18px;animation-delay:-.25s}
+.wave i:nth-child(4){height:10px;animation-delay:-.1s}
 @media(prefers-reduced-motion:no-preference){
- [aria-pressed=true] .wave i{animation-name:pulse;animation-duration:.72s;animation-iteration-count:infinite;animation-direction:alternate}
- @keyframes pulse{from{transform:scaleY(.35)}to{transform:scaleY(1.25)}}
+  #sound[aria-pressed=true] i{animation-name:beat;animation-duration:.6s;animation-iteration-count:infinite;animation-direction:alternate}
+  @keyframes beat{from{transform:scaleY(.35)}to{transform:scaleY(1.2)}}
 }
-@media(max-width:670px){.bar{padding:13px 4vw;font-size:12px;flex-wrap:wrap}#head{flex-direction:column;gap:0}.bar nav{gap:4vw}#foot{gap:2px}#title{font-size:22px}}
-</style></head><body>
-<div id="preview" aria-hidden="true"></div>
-<canvas id="world" aria-label="Walk around the study"></canvas>
-<header id="head" class="bar"><button id="title" data-view="home">Haejun Jung</button><nav><button data-view="home">Home</button><button data-view="about">About</button><button data-view="library">Library</button><button data-view="gallery">Gallery</button><button data-view="cv">CV</button></nav></header>
-<footer id="foot" class="bar"><button data-view="home">↺　Reset view</button>
-<button id="sound" title="서툴고 미완성인 우리" aria-label="Music" aria-pressed="false"><span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span>Music off</span></button>
+
+#world{position:fixed;inset:0;width:100%;height:100%;cursor:grab;touch-action:none;opacity:0}
+#world.ready{opacity:1}
+#lights{position:fixed;inset:0;pointer-events:none;overflow:hidden;contain:strict}
+#lights i{position:absolute;top:0;left:0;width:4px;height:4px;border-radius:50%;background:#fffde9;box-shadow:0 0 2px 1px #ffd7a1,0 0 6px 2px #ff871ee0,0 0 13px 3px #ff560877}
+@media(prefers-reduced-motion:no-preference){
+  #lights i{animation:glint 3s ease-in-out infinite}
+  @keyframes glint{0%,100%{opacity:.43}34%{opacity:.62}49%{opacity:1}64%{opacity:.71}80%{opacity:.95}}
+}
+body:has(dialog[open]) #lights i{animation-play-state:paused}
+#start{position:fixed;inset:0;background:#130e0b url(/assets/studio/arrival.jpg) center/cover no-repeat;pointer-events:none}
+@media(max-aspect-ratio:7/10){#start{background-image:url(/assets/studio/arrival-mobile.jpg)}}
+#atlas{border:none;padding:0;margin:0;color:#fff9ef;width:100%;height:100%;background:#101718;max-width:none;max-height:none}
+#atlas iframe{width:100%;height:100%;display:block;border:0}
+#atlas::backdrop{background:#080d10}
+#art{padding:0;margin:0;border:0;background:none;color:#fff9ef;width:100%;height:100%;max-height:none;max-width:none}
+#art[open]{display:grid;place-items:center}
+#art::backdrop{background:#0b0705e8;backdrop-filter:blur(10px)}
+#art img{display:block;max-width:87vw;max-height:79dvh;border:1.6vmin solid #efe2ca;outline:6px solid #291b13;box-shadow:0 12px 54px #000}
+#tools{display:flex;align-items:center;gap:1.7em;pointer-events:auto}
+#tools button{pointer-events:auto}
+#tools>span{font-variant-numeric:tabular-nums}
+@media(max-width:650px){#tools{gap:12px}#tools>span{font-size:11px}#tools>button{font-size:12px}}
+#hint{position:fixed;transform:translate(-50%,-100%);pointer-events:none;font:500 14px/1.3 "Helvetica Neue",Arial,sans-serif;text-align:center;text-shadow:0 1px 4px #080400,0 2px 10px #000,0 2px 22px #000}
+#display{border:0;padding:0;margin:0;background:none;color:inherit;max-width:none;max-height:none;width:100%;height:100%}
+#display[open]{display:grid;grid-template-rows:var(--bar) 1fr var(--bar);justify-items:center;align-items:center}
+#display::backdrop{background:#100b08e6;backdrop-filter:blur(15px)}
+#display iframe{grid-row:2;width:min(94vw,calc((100dvh - 2 * var(--bar)) * 1.6),1440px);aspect-ratio:1.6;border:0;display:block;border-radius:8px;box-shadow:0 12px 40px #0006}
+#display nav{grid-row:3;align-items:center;font-size:14px}
+@media(max-width:650px){
+ header{flex-direction:column;padding:10px 4vw 4vh;font-size:14px}
+ header nav{gap:5vw}
+ footer{padding:3vh 5vw max(env(safe-area-inset-bottom),1vh)}
+ #display iframe{border-radius:0}
+}
+@media(max-width:900px),(max-aspect-ratio:11/10){#display iframe{width:min(100vw,800px);height:calc(100dvh - var(--bar) * 2)}}
+</style>
+<link rel="stylesheet" href="/assets/studio/pages.css">
+<link rel="stylesheet" href="/assets/studio/collection.css">
+<link rel="stylesheet" href="/assets/studio/museum.css">
+</head>
+<body>
+
+<div id="start"></div>
+<canvas id="world" aria-label="Haejun Jung’s studio, use WASD to walk or drag to look around" tabindex="0"></canvas>
+<div id="lights" aria-hidden="true"></div>
+<header>
+  <button id="name">Haejun Jung</button>
+  <nav aria-label="Main">
+    <button data-view="about">About</button>
+    <button data-view="library">Library</button>
+    <button data-view="gallery">Gallery</button>
+    <button data-view="cv">CV</button>
+  </nav>
+</header>
+<footer>
+  <div id="tools"><span>Boston　<time></time></span><button id="reset">Home</button><button data-view="globe">Globe</button></div>
+  <button id="sound" aria-pressed="false" title="서툴고 미완성인 우리"><span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span>Music off</span></button>
 </footer>
-<div id="tip" hidden></div>
-<script src="/assets/study/content.js?v=coffee3"></script><script src="/assets/study/audio.js?v=seotulgo1"></script>
-<script>
-document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>b.dataset.view==='home'?window.resetRoom?.():showStudyContent(b.dataset.view,()=>{}))
-if(window.WebGL2RenderingContext)import('/assets/study/room.js?v=afternoon1').catch(error=>console.warn('Study preview only',error))
-</script></body></html>
+<span id="hint" hidden></span>
+<dialog id="art" aria-label="Jazz print">
+  <button class="s-close" aria-label="Close artwork" autofocus></button>
+  <img loading="lazy" src="/assets/study/jazz-print.webp" alt="A double bass and piano keys in burnt orange, midnight blue and ivory">
+</dialog>
+<dialog id="display" aria-label="Research desktop">
+  <button class="s-close" aria-label="Close research notes" id="close" autofocus></button>
+  <iframe title="Working paper and research notes" src="/assets/studio/screen.html"></iframe>
+  <nav><button data-view="cv">CV</button><button data-view="library">Library</button></nav>
+</dialog>
+<script src="/assets/studio/collection.js"></script>
+<script src="/assets/studio/pages.js"></script>
+<script src="/assets/study/audio.js"></script>
+<dialog id="atlas" aria-label="Places I’ve been"><button class="s-close" autofocus aria-label="Close globe"></button><iframe title="Interactive globe"></iframe></dialog>
+<script src="/assets/studio/three.js"></script>
+<script src="/assets/studio/textures.js"></script>
+<script src="/assets/studio/reading.js"></script>
+<script src="/assets/studio/desk.js"></script>
+<script src="/assets/studio/props.js"></script>
+<script src="/assets/studio/places.js"></script>
+<script src="/assets/studio/door.js"></script>
+<script src="/assets/studio/room.js"></script>
+<script src="/assets/studio/objects.js"></script>
+<script src="/assets/studio/visitor.js"></script>
+<script src="/assets/studio/floor.js"></script>
+<script src="/assets/studio/hall.js"></script>
+<script src="/assets/studio/museum-ui.js"></script>
+<script src="/assets/studio/museum.js"></script>
+<script src="/assets/studio/walk.js"></script>
+</body></html>
