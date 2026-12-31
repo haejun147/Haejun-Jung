@@ -1,13 +1,13 @@
 (()=>{
 const $=id=>document.getElementById(id),canvas=$('world'),hint=$('hint')
 const wallClock=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour:'numeric',minute:'2-digit'})
-const names={desktop:'Contrarian Entrepreneurship',coffee:'Café Haejun',note:'Leave a note',gallery:'Gallery',library:'Library',music:'Music',globe:'Places I’ve been',art:'Jazz print'}
+const names={desktop:'Contrarian Entrepreneurship',coffee:'Café Haejun',note:'Leave a note',gallery:'Gallery',library:'Library',music:'Music',globe:'Atlas'}
 let home=()=>{},request=()=>{},stop=()=>{}
 const studyURL=location.href.split('#')[0]
-const sections=new Set(['about','coffee','gallery','library','cv','note','desktop','globe','art'])
+const sections=new Set(['about','coffee','gallery','library','cv','note','desktop','globe'])
 function open(key,photo,record=true){
  hint.hidden=true;stop()
- if(key==='music')return studySound.toggle()
+ if(key==='music')return studySound.openPlayer(canvas)
  if(!sections.has(key))return
  const previous=document.querySelector('body>dialog[open]')
  if(record){
@@ -25,7 +25,6 @@ function open(key,photo,record=true){
   return $('atlas').showModal()
  }
  if(key==='desktop')return $('display').showModal()
- if(key==='art')return $('art').showModal()
  showStudyContent(key,()=>request(),photo??null)
 }
 // One history entry for the open page keeps the camera where the visitor left it.
@@ -43,14 +42,13 @@ document.addEventListener('click',event=>{
 })
 $('name').onclick=()=>home()
 $('close').onclick=()=>$('display').close()
-$('art').querySelector('button').onclick=()=>$('art').close()
 $('atlas').querySelector('button').onclick=()=>$('atlas').close()
 for(const d of document.querySelectorAll('dialog'))d.onclose=()=>request()
 addEventListener('message',e=>{
  const active=document.querySelector('dialog[open] iframe')
  if(e.data==='study:close'&&active&&e.source===active.contentWindow)active.closest('dialog').close()
 })
-function clock(){document.querySelector('time').textContent=wallClock.format(new Date())}
+function clock(){document.querySelector('#tools time').textContent=wallClock.format(new Date())}
 clock()
 const keys=new Set(),pointers=new Map()
 const initialSection=location.hash.slice(1)
@@ -68,7 +66,7 @@ function fallback(error){
  $('name').onclick=()=>location.reload()
  window.officeEntry?.fallback()
 }
-function walk({renderer,scene,camera,targets,props,door,loadPrints}){
+function walk({renderer,scene,camera,targets,props,door,loadPrints,refreshWindow}){
  const T=THREE,clamp=T.MathUtils.clamp,ray=new T.Raycaster(),pos=camera.position
  // Fixed globe, moving camera. The browser animates only the lights' opacity
  // between movements, leaving the WebGL canvas asleep between clock ticks.
@@ -222,6 +220,7 @@ function walk({renderer,scene,camera,targets,props,door,loadPrints}){
   const moving=!!(keys.size||goal||drag?.moved||ms<settle)
   if(hover&&!moving&&!entering){
    const {key,uv}=pick(hover.x,hover.y)
+   window.warmRoom?.(key)
    const country=countryHint(uv)
    door.aim(key==='entrance'?1:0)
    canvas.style.cursor=key?'pointer':'grab';hint.hidden=!key||key==='entrance'
@@ -303,7 +302,7 @@ function walk({renderer,scene,camera,targets,props,door,loadPrints}){
  addEventListener('resize',resize)
  function update(){
   if(document.hidden||document.querySelector('dialog[open]'))return
-  clock();props.updateClock();props.clock.updateMatrixWorld(true);request()
+  clock();props.updateClock();refreshWindow(request);props.clock.updateMatrixWorld(true);request()
  }
  document.addEventListener('visibilitychange',()=>document.hidden?stop():update())
  setInterval(update,1000)

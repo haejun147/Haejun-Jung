@@ -1,10 +1,15 @@
 // A fixed table in a walkable room. The original counter and recording booth
 // form the front elevation, with a wraparound view of Seoul to its left.
-window.cafeScene=function({canvas,images:[room,grain,office,sky,clouds],selection,open,listen,leave,enabled,guide}){
-  const T=window.THREE,{clamp,smoothstep}=T.MathUtils
-  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'low-power'})
-  const scene=new T.Scene(),camera=new T.PerspectiveCamera(48,1,.018,16)
-  const reflection=new T.Texture(room)
+function buildCafe(world,[room,grain,office,sky,clouds]){
+  const T=window.THREE
+  const scene=world.scene=new T.Scene()
+  world.renderer=new T.WebGLRenderer({canvas:world.canvas,antialias:true,alpha:false,powerPreference:'low-power'})
+  // Only broad highlights come from the room reflection. Keep the full
+  // photographs on the walls and make the lighting probe much smaller.
+  const probe=document.createElement('canvas')
+  probe.width=512;probe.height=256
+  probe.getContext('2d').drawImage(room,0,0,512,256)
+  const reflection=new T.CanvasTexture(probe)
   reflection.colorSpace=T.SRGBColorSpace
   reflection.mapping=T.EquirectangularReflectionMapping
   reflection.needsUpdate=true
@@ -13,18 +18,26 @@ window.cafeScene=function({canvas,images:[room,grain,office,sky,clouds],selectio
   sun.position.set(-4,4,2)
   scene.add(new T.HemisphereLight(0xffeed9,0xc79b7b,1.51),sun)
 
-  const exterior=window.cafeWindow(T,sky,clouds,room)
+  const exterior=world.exterior=window.cafeWindow(T,sky,clouds,room)
   window.makeCafeShell({T,scene,room,grain,glass:exterior.glass})
-  const lounge=window.makeCafeLounge({T,scene,grain,room,office})
+  world.lounge=window.makeCafeLounge({T,scene,grain,room,office})
   const {menu,vase}=window.makeCafeTable(T,scene,grain)
+  world.vase=vase
   menu.userData.cafe='menu'
+}
+
+window.cafeScene=function({world,images,selection,open,listen,leave,enabled,guide}){
+  if(!world.renderer)buildCafe(world,images)
+  const {canvas,scene,renderer,exterior,lounge,vase}=world
+  const T=window.THREE,{clamp,smoothstep}=T.MathUtils
+  const camera=new T.PerspectiveCamera(48,1,.018,16)
   const ray=new T.Raycaster(),pointer=new T.Vector2()
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
   const pane=new T.Frustum(),matrix=new T.Matrix4(),panes=[]
   scene.traverse(o=>{
     if(o.isMesh&&o.material===exterior.glass)panes.push(new T.Box3().setFromObject(o))
   })
-  let dish,entry,w,h,dead=false,falling=false,weatherTimer,standing=false
+  let entry,w,h,dead=false,falling=false,weatherTimer,standing=false
   const windowSeat={x:-1.63,z:-.68,yaw:1.02,pitch:-.045}
   const aisle={x:-1.18,z:1.4}
   function release(root){
@@ -43,12 +56,13 @@ window.cafeScene=function({canvas,images:[room,grain,office,sky,clouds],selectio
     root.removeFromParent()
   }
   function serve(key){
+    if(world.dish?.name===key)return
     const next=window.makeCafeServing(T,key)
-    if(dish)release(dish)
+    if(world.dish)release(world.dish)
     scene.add(next)
-    dish=next
-    dish.position.set(.113,0,.04)
-    dish.userData.cafe='menu'
+    world.dish=next
+    next.position.set(.113,0,.04)
+    next.userData.cafe='menu'
     if(w)render()
   }
   serve(selection)
@@ -76,9 +90,11 @@ window.cafeScene=function({canvas,images:[room,grain,office,sky,clouds],selectio
   }
   function setWeather(data){
     falling=exterior.set(data)
-    animateWeather()
+    if(w)animateWeather()
+    else resize()
   }
   function resize(){
+    if(dead||w===canvas.clientWidth&&h===canvas.clientHeight)return
     w=canvas.clientWidth;h=canvas.clientHeight
     if(!w||!h)return
     const ratio=w/h,portrait=ratio<.84
@@ -97,7 +113,8 @@ window.cafeScene=function({canvas,images:[room,grain,office,sky,clouds],selectio
     }
     vase.visible=ratio>1.19
     const d=Math.min(devicePixelRatio,2,Math.sqrt(2100000/(w*h)))
-    renderer.setSize(Math.round(w*d),Math.round(h*d),false)
+    const width=Math.round(w*d),height=Math.round(h*d)
+    if(canvas.width!==width||canvas.height!==height)renderer.setSize(width,height,false)
     render()
   }
   function hit(x,y){
@@ -135,7 +152,6 @@ window.cafeScene=function({canvas,images:[room,grain,office,sky,clouds],selectio
   const visitor=window.museumVisitor({canvas,camera,render,canStand,hit,inspect,enabled,door:lounge.door,leave})
   const observer=new ResizeObserver(resize)
   observer.observe(canvas)
-  resize()
   document.addEventListener('visibilitychange',animateWeather)
   reduced.addEventListener('change',animateWeather)
   return {
@@ -150,11 +166,6 @@ window.cafeScene=function({canvas,images:[room,grain,office,sky,clouds],selectio
       document.removeEventListener('visibilitychange',animateWeather)
       reduced.removeEventListener('change',animateWeather)
       observer.disconnect()
-      release(scene)
-      exterior.dispose()
-      reflection.dispose()
-      renderer.dispose()
-      renderer.forceContextLoss()
     }
   }
 }

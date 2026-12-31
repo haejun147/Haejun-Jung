@@ -21,11 +21,11 @@
 @media(max-aspect-ratio:17/20){
   .is-museum .museum-entry:before{background-image:url("foyer-mobile.jpg")}
 }
-.is-museum .museum-entry:has(.ready):before{visibility:hidden;transition:visibility 0s .36s}
+.is-museum .museum-entry:has(.ready):before{visibility:hidden;transition:visibility 0s .16s}
 .is-museum .museum-world{display:block;opacity:0;touch-action:none;cursor:grab;outline:none}
 .is-museum .museum-world.ready{opacity:1}
 @media(prefers-reduced-motion:no-preference){
-  .is-museum .museum-world:not([style*="opacity"]){transition:opacity .35s}
+  .is-museum .museum-world:not([style*="opacity"]){transition:opacity .14s}
 }
 
 .is-museum .museum-controls{

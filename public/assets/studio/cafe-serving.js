@@ -96,26 +96,8 @@ window.makeCafeServing=function(T,key){
 
   // A small analytic reflection of the café windows and pendant lamp. It follows
   // the eye around the tumbler without a transmission pass or an extra camera.
-  function iced(matcha){
-    coaster(52)
-    if(!matcha){
-      // A thin pool of light concentrated by the thick foot of the glass.
-      const caustic=map(192,80,(c,w,h)=>{
-        const field=c.createImageData(w,h)
-        for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-          const u=(x-w/2)/w,v=(y-h/2)/h,i=4*(x+w*y)
-          const falloff=Math.exp(-22*u*u)*(Math.exp(-25*v*v)*.35+Math.exp(-306*(v-.046*Math.sin(u*22))**2))
-          field.data.set([255,134,36,Math.min(173,falloff*(64+random()*137))],i)
-        }
-        c.putImageData(field,0,0)
-      })
-      const spot=add(new T.PlaneGeometry(88,40),basic(0xffffff,
-        {map:caustic,...translucent,blending:T.AdditiveBlending}),66,.46,17)
-      spot.rotation.set(-tau/4,-.27,0,'YXZ');spot.renderOrder=-1;spot.raycast=()=>{}
-    }
-    seed=86617
-    const top=matcha?129:143,h=top+14,base=13,r=40.65
-    function surface(tex,shade,options={}){
+  function reflections(top=0,matcha=false){
+    return function surface(tex,shade,options={}){
       if(tex)tex.colorSpace=T.NoColorSpace
       const m=new T.ShaderMaterial({
         ...translucent,...options,
@@ -170,7 +152,28 @@ window.makeCafeServing=function(T,key){
       m.map=tex
       return m
     }
+  }
 
+  function iced(matcha){
+    coaster(52)
+    if(!matcha){
+      // A thin pool of light concentrated by the thick foot of the glass.
+      const caustic=map(192,80,(c,w,h)=>{
+        const field=c.createImageData(w,h)
+        for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+          const u=(x-w/2)/w,v=(y-h/2)/h,i=4*(x+w*y)
+          const falloff=Math.exp(-22*u*u)*(Math.exp(-25*v*v)*.35+Math.exp(-306*(v-.046*Math.sin(u*22))**2))
+          field.data.set([255,134,36,Math.min(173,falloff*(64+random()*137))],i)
+        }
+        c.putImageData(field,0,0)
+      })
+      const spot=add(new T.PlaneGeometry(88,40),basic(0xffffff,
+        {map:caustic,...translucent,blending:T.AdditiveBlending}),66,.46,17)
+      spot.rotation.set(-tau/4,-.27,0,'YXZ');spot.renderOrder=-1;spot.raycast=()=>{}
+    }
+    seed=86617
+    const top=matcha?129:143,h=top+14,base=13,r=40.65
+    const surface=reflections(top,matcha)
     // The wall of the glass gathers clusters of droplets, with occasional
     // clear paths below the larger beads where they have run down the side.
     const dew=map(768,448,(c,w,h)=>{
@@ -324,14 +327,144 @@ window.makeCafeServing=function(T,key){
     const straw=lathe([[2.68,-38],[2.68,63],[2.23,63],[2.23,50],[0,50]],finish(matcha?0xe2ccaa:0x201d1b,.21,.21))
     straw.position.set(13,top,-24);straw.rotation.z=-.21
   }
+  // A single gently domed surface carries the bubbles and garnish.
+  function foam(r,level,rise){
+    const cap=map(256,256,(c,w,h)=>{
+      const tint=c.createRadialGradient(105,108,30,128,128,128)
+      tint.addColorStop(0,'#fff8e6');tint.addColorStop(.87,'#f5e6c9')
+      tint.addColorStop(1,key==='beer'?'#e4c68b':'#af652e')
+      c.fillStyle=tint;c.fillRect(0,0,w,h)
+      sprinkle(c,w,h,4400,'#fffaf78f','#98643021')
+      for(let i=0;i<360;i++){
+        const a=random()*tau,d=127*(1-random()**3)
+        c.beginPath();c.arc(128+d*Math.cos(a),128+d*Math.sin(a),.35+random()**6*3,0,tau)
+        c.strokeStyle='#ab72353c';c.stroke()
+      }
+      c.translate(128,128)
+      if(key==='mocha'||key==='macchiato'){
+        c.rotate(.49)
+        c.strokeStyle=key==='mocha'?'#4b210c':'#c87320'
+        for(let axis=0;axis<(key==='mocha'?1:2);axis++){
+          c.rotate(tau/4)
+          for(let x=-113;x<128;x+=32){
+            c.lineWidth=4+random()*5;c.beginPath();c.moveTo(x,-130)
+            c.bezierCurveTo(x+12,10,x-11,-7,x+6,130);c.stroke()
+          }
+        }
+      }else if(key==='contrarian'){
+        // Three coffee beans, one turned against the grain.
+        for(const [x,y,a] of [[-36,-11,.6],[15,-33,.6],[19,25,-.84]]){
+          c.save();c.translate(x,y);c.rotate(a)
+          c.beginPath();c.ellipse(0,0,15,22,0,0,tau);c.fillStyle='#42200c';c.fill()
+          c.beginPath();c.moveTo(-3,-21);c.bezierCurveTo(8,3,-7,-3,1,22)
+          c.strokeStyle='#c89059';c.lineWidth=3;c.stroke();c.restore()
+        }
+      }else if(key!=='beer'){
+        c.resetTransform()
+        sprinkle(c,w,h,1600,'#9a602ea6','#4f2513dc',3)
+        c.translate(128,128)
+        for(let i=0;i<1100;i++){
+          const a=random()*tau,r=105*random()
+          c.fillRect(Math.cos(a)*r,Math.sin(a)*r,1+random()*3,1+random()*3)
+        }
+      }
+    })
+    const head=new T.RingGeometry(0,r,56,9),p=head.attributes.position
+    for(let i=0;i<p.count;i++){
+      const x=p.getX(i),y=p.getY(i),d=(x*x+y*y)/(r*r)
+      p.setZ(i,rise*(1-d*d)+.32*Math.sin(.21*x)*Math.cos(.29*y))
+    }
+    head.computeVertexNormals()
+    add(head,finish(0xffffff,.72,0,{map:cap}),0,level).rotation.x=-tau/4
+  }
+  // Layered espresso, a pale ale and red wine share the window reflections
+  // of the iced drinks. No scene copy or transmission pass is needed.
+  function pour(){
+    const wine=key==='wine',beer=key==='beer',signature=key==='contrarian'
+    const [base,r,h]=wine?[39,32,215]:beer?[29,40,166]:signature?[32,39,127]:key==='macchiato'?[30,37,148]:[37,42,95]
+    const level=wine?157:h-(beer?2:5)
+    coaster(51)
+    const surface=reflections(level)
+    const dew=map(384,256,(c,w,h)=>{
+      if(wine)return
+      for(let i=0;i<510;i++){
+        const x=random()*w,y=h*(.19+.72*random()),r=.38+random()**6*1.8
+        c.beginPath();c.arc(x,y,r,0,tau);c.fillStyle='#250d0652';c.fill()
+        c.fillStyle='#fff8dc99';c.fillRect(x-r*.6,y-r,r,r)
+      }
+    })
+    const clear=surface(dew,`
+      vec4 bead=texture2D(image,st);
+      float rim=pow(edge,2.8);
+      float stroke=strip(d.z-.48,.045)+strip(d.z+.68,.086);
+      vec3 shine=light*(.45+.4*edge)+vec3(.8,.69,.58)*stroke*.27;
+      alpha=.04+.28*rim+.46*spec+.22*stroke+bead.a;
+      col=(vec3(.56,.63,.63)*(.04+.28*rim)+shine+bead.rgb*bead.a)/alpha;
+    `,{side:T.DoubleSide})
+    const rim=surface(null,`
+      col=vec3(.42,.35,.31)+vec3(.78,.76,.71)*(.46*sky+.5*edge)+light;
+      alpha=.6+.23*edge+.3*spec;
+    `)
+    const vessel=wine?
+      [[0,5.4],[37,5.4],[39,6.7],[37,8],[14,11],[8,13],[4,18],[3,29],[3,95],[4,101],[7,106],[17,110],
+       [27,114],[36,120],[43,130],[46,142],[46,154],[44,167],[40,183],[35,201],[r,h]]:
+      [[0,5.4],[base-2,5.4],[base,7],[base,14],[r,h]]
+    const wall=lathe(vessel,clear)
+    wall.renderOrder=4
+    // Lathe UVs count profile segments. Keep droplets proportional to the actual height.
+    if(!wine){
+      const {position,uv}=wall.geometry.attributes
+      for(let i=0;i<uv.count;i++)uv.setY(i,position.getY(i)/h)
+    }
+    ring(r,h,.95,rim).renderOrder=5
+    ring(base-.9,6.9,1.1,rim).renderOrder=5
+    if(!wine)ring(base-.4,13,.7,rim).renderOrder=5
+    const tones=wine?[[0,'#911322'],[.16,'#550516'],[.68,'#25010d'],[1,'#6b0312']]:
+      beer?[[0,'#fff5db'],[.12,'#eddaac'],[.14,'#ffe6a0'],[.17,'#e88406'],[.49,'#b75403'],[.94,'#f59b05'],[1,'#ffcf4e']]:
+      signature?[[0,'#fff3dc'],[.16,'#edcda0'],[.18,'#b3662c'],[.24,'#3d1105'],[.47,'#270c06'],[.49,'#803714'],[.57,'#d39c6a'],[.8,'#ffe5b8'],[1,'#f3cf98']]:
+      key==='macchiato'?[[0,'#fff7dd'],[.1,'#f1d395'],[.14,'#7e3408'],[.3,'#b96219'],[.68,'#f8deaa'],[.93,'#ffe7be'],[1,'#ad581a']]:
+      [[0,'#fff3de'],[.25,'#f1d5b1'],[.29,'#ba6d37'],[.38,'#3d1003'],[.87,'#180904'],[1,'#7c3507']]
+    const shade=map(384,256,(c,w,h)=>{
+      const g=c.createLinearGradient(0,0,0,h)
+      for(const [stop,color] of tones)g.addColorStop(stop,color)
+      c.fillStyle=g;c.fillRect(0,0,w,h)
+      if(beer)for(let i=0;i<630;i++){
+        c.beginPath();c.arc(random()*w,random()*h,.25+random()**3*1.5,0,tau)
+        c.strokeStyle='#fff7ce8c';c.lineWidth=.7;c.stroke()
+      }
+      sprinkle(c,w,h,4400,'#ffffff0f','#2408000e')
+    })
+    const liquid=surface(shade,`
+      vec2 uv=st;
+      uv.y+=.006*sin(st.x*31.416)+.004*cos(st.x*69.115);
+      vec3 body=texture2D(image,uv).rgb;
+      float glow=pow(max(0.,dot(n,vec3(-.87,.0,.49))),3.);
+      col=body*(.78+.26*glow+.25*edge)+body*vec3(.5,.25,.08)*edge*edge;
+      alpha=1.;
+    `,{transparent:false,depthWrite:true})
+    const radius=wine?44.3:r-1.8
+    lathe(wine?[[0,111],[16,113],[26,117],[35,123],[41.4,132],[44.3,143],[44.6,153],[radius,level]]:
+      [[base-1.5,13],[radius,level]],liquid)
+    if(wine){
+      disk(radius,level,surface(null,`
+        float lip=smoothstep(.44,.5,distance(st,vec2(.5)));
+        col=vec3(.22,.015,.054)+vec3(.17,.034,.035)*lip+light*.28;
+        alpha=1.;
+      `,{transparent:false,depthWrite:true}))
+      ring(radius-.2,level+.15,.6,finish(0xb32a35,.12))
+    }else foam(radius,level,beer?4.5:2.7)
+  }
   function latte(){
     saucer(76)
     shadow(1,7.28,0,86,86)
-    lathe([[0,7],[24,7],[26,8],[26,11],[32,14],[39,22],[44,33],[47,48],[48,68],[47.5,73],[46,74],[44.3,73],[44,70],[43,63],[0,59]],china)
-    handle(china,45,47,4.1)
+    const cup=key==='latte'?china:finish(key==='mocha'?0x503327:key==='cappuccino'?0x436664:0xd3a675,.29)
+    lathe([[0,7],[24,7],[26,8],[26,11],[32,14],[39,22],[44,33],[47,48],[48,68],[47.5,73],[46,74],[44.3,73],[44,70],[43,63],[0,59]],cup)
+    handle(cup,45,47,4.1)
+    if(key==='mocha'||key==='cappuccino')return foam(44.4,72,key==='mocha'?5:8)
     const crema=map(512,512,(c,w,h)=>{
       const g=c.createRadialGradient(232,222,25,256,256,256)
-      ;['#d39556','#b8692a','#b06223','#daa05f','#915123'].forEach((col,i)=>g.addColorStop([0,.68,.91,.98,1][i],col))
+      const tones=key==='vanilla'?['#ecc186','#d09254','#c27c38','#e6b778','#a16730']:['#d39556','#b8692a','#b06223','#daa05f','#915123']
+      tones.forEach((col,i)=>g.addColorStop([0,.68,.91,.98,1][i],col))
       c.fillStyle=g;c.fillRect(0,0,w,h)
       c.translate(256,266);c.rotate(-.21)
       for(let i=0;i<6;i++){
@@ -535,7 +668,8 @@ window.makeCafeServing=function(T,key){
     }
     utensil(false)
   }
-  if(key==='latte')latte()
+  if(['latte','cappuccino','mocha','vanilla'].includes(key))latte()
+  else if(['contrarian','einspanner','macchiato','wine','beer'].includes(key))pour()
   else if(key==='tea')tea()
   else if(key==='cake')cake()
   else if(key==='icecream')icecream()

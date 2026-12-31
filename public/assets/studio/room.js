@@ -59,7 +59,8 @@ async function createStudy(canvas){
  const warm=new T.HemisphereLight(0xffe8ce,0xd39777,1.3)
  const key=new T.DirectionalLight(0xffe1b4,1.58);key.position.set(-3,6,2);scene.add(warm,key)
  light(-.464,1.096,-.055,.285,0xffb65d,1.28)
- light(-1.3,2.14,-2.97,2.45,0x779dff,4.1)
+ const windowLight=light(-1.3,2.14,-2.97,2.45,0x779dff,4.1)
+ const refreshWindow=window.bostonLight?.connect(warm,key,windowLight)||(()=>{})
  const walnut=images.grain.clone();walnut.repeat.set(1,.48);walnut.offset.y=.514
  const wood=new T.MeshStandardMaterial({map:walnut,roughness:.47,color:0xbea6a0})
  const oak=wood.clone();oak.color.set(0x957c70)
@@ -95,13 +96,18 @@ async function createStudy(canvas){
  // The architecture is built out in depth so window trim, shelves and keys occlude correctly.
  box(0,1.4,back-.06,6.6,2.8,.12,wall)
  panel(0,0,225,531,.13,.125,0x493425)
- const view=panel(222,82,887,446,.025,.02)
- view.scale.y=1.14;view.position.setY(Y(288))
+ if(window.bostonLight){
+  box(X(554),Y(288),back+.014,665*wx,415*hy,.021,0x171619)
+  item(new T.PlaneGeometry(650*wx,386*hy),window.bostonLight.material,X(546),Y(295),back+.026)
+ }else{
+  const view=panel(222,82,887,446,.025,.02)
+  view.scale.y=1.14;view.position.setY(Y(288))
+ }
  for(const x of [350,609,744,864])box(X(x+7),Y(288),back+.056,.046,1.185,.077,0x100f10)
  for(const y of [102,304,488])box(X(547),Y(y),back+.05,2.36,.036,.067,0x151619)
  box(X(551),Y(498),back+.096,2.43,.048,.19,oak)
  // A framed print from the original study, with a shallow reveal and a picture light.
- const artwork=hit(shape(X(1046),Y(299),back+.048),'art')
+ const artwork=shape(X(1046),Y(299),back+.048)
  const paperWidth=.622,paperHeight=paperWidth*images.jazz.image.height/images.jazz.image.width
  const frameW=paperWidth+.148,frameH=paperHeight+.148
  const rim=new T.MeshStandardMaterial({color:0x281814,roughness:.36})
@@ -126,12 +132,6 @@ async function createStudy(canvas){
  })
  const halo=item(new T.PlaneGeometry(1.18,1.26),new T.MeshBasicMaterial({map:spill,transparent:true,depthWrite:false,blending:T.AdditiveBlending}),0,.024,-.044,artwork)
  halo.raycast=()=>{}
- // Hang the matched pair between the first two prints on the right wall.
- for(const [a,b,n,y] of [[139,327,16,1.93],[342,531,17,1.27]]){
-  const photo=panel(1590,a,1762,b,.06,.058,0x311c15,'gallery',n)
-  photo.position.set(3.19,y,.48-8.08*.226)
-  photo.rotation.y=-Math.PI/2
- }
  // Resize only the width of the case. Keep its atlas crops and relief aligned.
  const bookcase=hit(shape(0,0,0),'library')
  bookcase.scale.x=(3.205-2.12)/(X(1580)-X(1214))
@@ -172,32 +172,35 @@ async function createStudy(canvas){
  panel(759,504,960,595,.14,.036,black,'music')
  const bench=box(0,.473,back+.815,.88,.086,.351,0x221d1c)
  for(const side of [-1,1])for(const dir of [-1,1])box(.382*side,.222,back+.815+.11*dir,.043,.46,.043,black)
- // Side and rear exhibition walls, with alternating art prints and warm spots.
- const mounts=new Map()
- for (const [x,z,angle,span,nums] of [[3.26,.48,-Math.PI/2,8.08,[8,15,6,10]],[-3.26,.48,Math.PI/2,8.08,[7,3,1,16]],[0,4.5,Math.PI,6.62,[19,14,9,4]]]){
+ // Continue the dado and mouldings around the room. Only the east wall has photographs.
+ for(const [x,z,angle,span] of [[3.26,.48,-Math.PI/2,8.08],[-3.26,.48,Math.PI/2,8.08],[0,4.5,Math.PI,6.62]]){
   const g=shape(x,0,z,angle)
   box(0,1.4,-.052,span,2.8,.1,wall,g)
   box(0,.315,.016,span,.63,.042,oak,g)
   for(const h of [.07,.64,2.55])box(0,h,.06,span,.084,.108,wood,g)
   for(let x=-span/2;x<span/2;x+=.48)box(x,.31,.048,.03,.58,.034,wood,g)
-  for(let i=0;i<nums.length;i++){
-   // Reserve the original print dimensions before batching the frame geometry.
-   const n=nums[i],ratio=n===4?506/900:n===6||n===16?4/3:3/4
-   const w=Math.min(1.25,ratio*1.03),h=w/ratio
-   const m=new T.Group();m.position.set((i-1.5)*span*.226,1.6,.069);g.add(m);hit(m,'gallery',n-1)
-   box(0,0,0,w+.15,h+.15,.074,0x140f0c,m)
-   box(0,0,.04,w+.11,h+.11,.01,0xebd5b7,m)
-   const mount=mapMat(null,0x433327)
-   item(new T.PlaneGeometry(w,h),mount,0,0,.047,m)
-   mounts.set(n,mount)
-   box(0,.69,.08,.41,.034,.12,brass,m)
-   box(0,.672,.09,.36,.005,.07,new T.MeshBasicMaterial({color:0xffe0a2}),m)
+ }
+ // A pair of square walnut frames. Gallery indices start at zero.
+ const mounts=new Map()
+ for(const [n,y] of [[8,1.93],[18,1.27]]){
+  const photo=hit(shape(3.22,y,-1.35,-Math.PI/2),'gallery',n-1)
+  box(0,0,0,.586,.586,.055,rim,photo)
+  box(0,0,.029,.553,.553,.006,new T.MeshBasicMaterial({color:0xe6cfb3}),photo)
+  for(const sign of [-1,1]){
+   box(sign*.285,0,.034,.018,.586,.022,rim,photo)
+   box(0,sign*.285,.034,.554,.018,.022,rim,photo)
   }
+  const mount=mapMat(null,0x927963)
+  item(new T.PlaneGeometry(.42,.42),mount,0,.004,.033,photo)
+  mounts.set(n,mount)
  }
  function loadPrints(request){
   for(const [n,mount] of mounts){
-   loadStudyPrint(n).then(image=>{
+   loadStudyPrint(n,n===18?'/assets/homepage/gallery/18-grid.jpg':undefined).then(image=>{
     const map=new T.Texture(image)
+    const ratio=image.width/image.height
+    map.repeat.set(Math.min(1,1/ratio),Math.min(1,ratio))
+    map.offset.set((1-map.repeat.x)/2,(1-map.repeat.y)/2)
     map.colorSpace=T.SRGBColorSpace;map.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy())
     map.needsUpdate=true
     mount.color.set(0xdec6b2);mount.map=map;mount.needsUpdate=true
@@ -246,5 +249,5 @@ async function createStudy(canvas){
  scene.updateMatrixWorld(true)
  scene.traverseVisible(o=>{if(o.isMesh)targets.push(o)})
  window.officeEntry?.advance(92)
- return {renderer,scene,camera,targets,props,door,loadPrints}
+ return {renderer,scene,camera,targets,props,door,loadPrints,refreshWindow}
 }

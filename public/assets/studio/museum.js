@@ -3,6 +3,7 @@
  function galleryAssets(){
    if(!pending)pending=new Promise((resolve,reject)=>{
      const script=document.createElement('script')
+     script.fetchPriority='low'
      script.src='/assets/studio/stones.js'
      script.onload=()=>resolve(window.HALL_ASSETS)
      script.onerror=()=>{pending=null;reject(Error('Unable to load the exhibition'))}
@@ -12,8 +13,31 @@
  }
  const decode=async src=>{
    const im=new Image()
+   im.fetchPriority='low'
    im.src=src;await im.decode()
    return im
+ }
+ const photoPath=n=>'/assets/homepage/gallery/'+String(n).padStart(2,'0')
+ const preview=(assets,n)=>loadStudyPrint(n,assets['p'+n])
+   .catch(()=>decode(photoPath(n)+'-large.jpg')).catch(()=>null)
+ // Only the prints visible from the door need to be decoded for entry.
+ const first=[17,8,18,3,5,2,19]
+ let ready
+ window.prepareGallery=function(){
+   if(!ready)ready=galleryAssets().then(assets=>Promise.all([
+     decode(assets.atlas),decode(assets.study).catch(()=>null),decode(assets.sky).catch(()=>null),
+     ...first.map(n=>preview(assets,n))
+   ])).catch(error=>{ready=null;throw error})
+   return ready
+ }
+ function paper(n){
+   // Reserve the correct aspect for prints still arriving in the other rooms.
+   const canvas=document.createElement('canvas')
+   ;[canvas.width,canvas.height]=[6,11,16,18].includes(n)?[4,3]:[2,4].includes(n)?[9,16]:[3,4]
+   const pen=canvas.getContext('2d')
+   pen.fillStyle='#e6e1d7'
+   pen.fillRect(0,0,canvas.width,canvas.height)
+   return canvas
  }
  window.mountMuseum=async function(dialog,photos,initial,fallback){
    const body=dialog.querySelector('.s-body')
@@ -23,35 +47,30 @@
    study.textContent='Office'
    study.setAttribute('aria-label','Return to Office')
    study.onclick=()=>dialog.close()
-   const canvas=document.createElement('canvas')
+   const saved=window.roomCache.take('gallery')
+   const world=saved||{canvas:document.createElement('canvas')}
+   const {canvas}=world
    canvas.className='museum-world'
    canvas.setAttribute('aria-label','Photography galleries')
    dialog.classList.add('is-museum')
    body.append(canvas)
-   if(initial==null)body.classList.add('museum-entry')
+   if(initial==null&&!saved)body.classList.add('museum-entry')
    const controller=new AbortController()
-   let ui,visitor,renderer,scene,hall,observer
-   function destroy(){
+   let ui,visitor,observer,frame
+   function destroy(failed=false){
      controller.abort();observer?.disconnect()
+     cancelAnimationFrame(frame)
      ui?.destroy();visitor?.destroy()
-     hall?.floor.dispose()
-     if(scene){
-       const resources=new Set([scene.environment])
-       scene.traverse(o=>{
-         if(!o.isMesh)return
-         if(o.isInstancedMesh)resources.add(o)
-         resources.add(o.material);resources.add(o.material.map);resources.add(o.geometry)
-       })
-       resources.forEach(item=>item?.dispose())
-     }
-     renderer?.dispose()
-     renderer?.forceContextLoss()
      canvas.remove()
+     if(world.renderer){
+       if(failed)window.roomCache.dispose(world)
+       else window.roomCache.save('gallery',world)
+     }
    }
-   dialog.addEventListener('close',destroy,{once:true,signal:controller.signal})
+   dialog.addEventListener('close',()=>destroy(),{once:true,signal:controller.signal})
    function flat(){
      if(!dialog.open||controller.signal.aborted)return
-     destroy()
+     destroy(true)
      body.classList.remove('museum-entry')
      dialog.classList.remove('is-museum')
      dialog.querySelector('.s-top').prepend(study)
@@ -60,27 +79,27 @@
    try{
      const T=window.THREE
      if(!T||!window.WebGLRenderingContext)return flat()
-     const assets=await galleryAssets()
-     // A missing preview can use its original image inside the exhibition.
-     const previews=photos.map((_,i)=>loadStudyPrint(i+1,assets['p'+(i+1)])
-       .catch(()=>decode('/assets/homepage/gallery/'+String(i+1).padStart(2,'0')+'-large.jpg')))
-     const [atlas,studyImage,skyImage,...images]=await Promise.all([
-       decode(assets.atlas),decode(assets.study).catch(()=>null),decode(assets.sky).catch(()=>null),...previews
-     ])
-     if(!dialog.open)return
-     renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'})
+     if(!saved){
+       const [atlas,studyImage,skyImage,...images]=await window.prepareGallery()
+       if(!dialog.open)return
+       const focus=Number.isInteger(initial)&&photos[initial]?await preview(window.HALL_ASSETS,initial+1):null
+       if(!dialog.open)return
+       const scene=world.scene=new T.Scene()
+       world.renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'})
+       scene.background=new T.Color(0x231f1b)
+       const prints=world.prints=photos.map((_,i)=>{
+         const im=(i===initial&&focus)||images[first.indexOf(i+1)]
+         const map=new T.Texture(im||paper(i+1))
+         map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;map.needsUpdate=true
+         return map
+       })
+       world.hall=window.buildHall(T,scene,atlas,prints,studyImage,skyImage)
+     }
+     const {scene,renderer,hall,prints}=world
      canvas.addEventListener('webglcontextlost',flat,{signal:controller.signal})
-     scene=new T.Scene()
-     scene.background=new T.Color(0x231f1b)
      const camera=new T.PerspectiveCamera(56,1,.115,32)
      camera.position.y=1.56
      camera.rotation.order='YXZ'
-     const prints=images.map(im=>{
-       const map=new T.Texture(im)
-       map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;map.needsUpdate=true
-       return map
-     })
-     hall=window.buildHall(T,scene,atlas,prints,studyImage,skyImage)
      const ray=new T.Raycaster(),mouse=new T.Vector2()
      function hit(x,y){
        const bounds=canvas.getBoundingClientRect()
@@ -104,11 +123,14 @@
        hall.floor.reflect(renderer,camera)
        renderer.render(scene,camera)
      }
+     let width,height
      function resize(){
        const w=body.clientWidth,h=body.clientHeight
-       if(!w||!h)return
+       if(!w||!h||w===width&&h===height)return
+       width=w;height=h
        const scale=Math.min(devicePixelRatio,2,Math.sqrt(2250000/(w*h)))
-       renderer.setSize(Math.round(w*scale),Math.round(h*scale),false)
+       const x=Math.round(w*scale),y=Math.round(h*scale)
+       if(canvas.width!==x||canvas.height!==y)renderer.setSize(x,y,false)
        camera.aspect=w/h
        camera.fov=T.MathUtils.clamp(59+12*(1/camera.aspect-.56),51,88)
        camera.updateProjectionMatrix()
@@ -126,7 +148,8 @@
        canvas.focus({preventScroll:true})
      }
      resize()
-     ui=window.museumUI(dialog,photos,images.map(image=>image.src),{study,visit,showRoom:n=>visitor.goTo(entrance(n)),stop:()=>visitor.stop()})
+     const urls=prints.map((t,i)=>t.image.src||photoPath(i+1)+'-grid.jpg')
+     ui=window.museumUI(dialog,photos,urls,{study,visit,showRoom:n=>visitor.goTo(entrance(n)),stop:()=>visitor.stop()})
      visitor=window.museumVisitor({canvas,camera,render,hit,canStand:hall.canStand,inspect:ui.inspect,
        enabled:ui.enabled,door:hall.door,leave:()=>dialog.close()})
      if(Number.isInteger(initial)&&photos[initial])visit(initial,true)
@@ -136,6 +159,16 @@
      canvas.focus({preventScroll:true})
      observer=new ResizeObserver(resize)
      observer.observe(body)
+     prints.forEach((map,i)=>{
+       if(map.image.src)return
+       preview(window.HALL_ASSETS,i+1).then(image=>{
+         if(!image||controller.signal.aborted||!dialog.open)return
+         // Release the small placeholder's immutable GPU allocation first.
+         map.dispose()
+         map.image=image;map.needsUpdate=true;urls[i]=image.src
+         if(!frame)frame=requestAnimationFrame(()=>{frame=0;render()})
+       })
+     })
    }catch(e){
      console.warn('Using the photographic collection view.',e)
      flat()

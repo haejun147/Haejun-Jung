@@ -25,6 +25,7 @@ body{margin:0;overflow:hidden;background:#120e0a;color:#fff9ef;font:15px/1.4 "He
 button{color:inherit;font:inherit;letter-spacing:inherit;background:none;padding:0;border:0;cursor:pointer}
 button:focus-visible{outline:2px solid #ffdcab;outline-offset:3px}
 header,footer{position:fixed;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:0 3.4vw;pointer-events:none;text-shadow:0 1px 8px #18120e}
+#world.ready:not([hidden])~header [data-view="library"]:not(:focus){position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;pointer-events:none}
 header{top:0;padding-top:max(env(safe-area-inset-top),2vh);padding-bottom:6vh;background:linear-gradient(#080604ba,transparent)}
 footer{bottom:0;padding-bottom:max(env(safe-area-inset-bottom),2vh);padding-top:6vh;background:linear-gradient(transparent,#070503bd);font-size:13px}
 nav{display:flex;gap:clamp(18px,2.5vw,50px)}
@@ -80,10 +81,6 @@ body:has(dialog[open]) #lights i{animation-play-state:paused}
 #atlas{border:none;padding:0;margin:0;color:#fff9ef;width:100%;height:100%;background:#101718;max-width:none;max-height:none}
 #atlas iframe{width:100%;height:100%;display:block;border:0}
 #atlas::backdrop{background:#080d10}
-#art{padding:0;margin:0;border:0;background:none;color:#fff9ef;width:100%;height:100%;max-height:none;max-width:none}
-#art[open]{display:grid;place-items:center}
-#art::backdrop{background:#0b0705e8;backdrop-filter:blur(10px)}
-#art img{display:block;max-width:87vw;max-height:79dvh;border:1.6vmin solid #efe2ca;outline:6px solid #291b13;box-shadow:0 12px 54px #000}
 #tools{font-variant-numeric:tabular-nums}
 @media(max-width:650px){#tools{font-size:11px}}
 #hint{position:fixed;transform:translate(-50%,-100%);pointer-events:none;font:500 14px/1.3 "Helvetica Neue",Arial,sans-serif;text-align:center;text-shadow:0 1px 4px #080400,0 2px 10px #000,0 2px 22px #000}
@@ -102,6 +99,7 @@ body:has(dialog[open]) #lights i{animation-play-state:paused}
 </style>
 <link rel="stylesheet" href="/assets/studio/pages.css">
 <link rel="stylesheet" href="/assets/studio/note.css">
+<link rel="stylesheet" href="/assets/studio/player.css">
 <link rel="stylesheet" href="/assets/studio/collection.css">
 <link rel="stylesheet" href="/assets/studio/museum.css">
 <link rel="stylesheet" href="/assets/studio/cafe.css">
@@ -197,14 +195,180 @@ body:has(dialog[open]) #lights i{animation-play-state:paused}
   <button id="sound" aria-pressed="false" title="서툴고 미완성인 우리"><span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span>Music off</span></button>
 </footer>
 <span id="hint" hidden></span>
-<dialog id="art" aria-label="Jazz print">
-  <button class="s-close" aria-label="Close artwork" autofocus></button>
-  <img loading="lazy" src="/assets/study/jazz-print.webp" alt="A double bass and piano keys in burnt orange, midnight blue and ivory">
+<dialog id="player" aria-labelledby="song-title">
+  <button type="button" class="s-close" aria-label="Close music player"></button>
+  <section class="listen">
+    <div class="album">
+      <img width="1254" height="1254" data-cover="/assets/studio/seotulgo.webp" alt="Album cover for 서툴고 미완성인 우리">
+    </div>
+    <div class="track">
+      <div class="cassette" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 635" aria-hidden="true">
+  <style>
+    .hjt-reel{transform-box:fill-box;transform-origin:center;animation:hjt-play 3.6s linear infinite paused}
+    @keyframes hjt-play{to{transform:rotate(-360deg)}}
+    @media (prefers-reduced-motion:no-preference){#player[data-running="true"] .hjt-reel{animation-play-state:running}}
+  </style>
+  <defs>
+    <linearGradient id="hjt-rim" x2=".15" y2="1">
+      <stop stop-color="#aba59a"/><stop offset=".023" stop-color="#534e49"/><stop offset=".27" stop-color="#191715"/>
+      <stop offset=".6" stop-color="#48433e"/><stop offset=".94" stop-color="#1a1917"/><stop offset="1" stop-color="#080807"/>
+    </linearGradient>
+    <linearGradient id="hjt-smoke" x1=".21" x2=".78" y2="1">
+      <stop stop-color="#5c5953"/><stop offset=".16" stop-color="#393631"/><stop offset=".49" stop-color="#25231f"/>
+      <stop offset=".67" stop-color="#38332e"/><stop offset=".82" stop-color="#221f1e"/><stop offset="1" stop-color="#3c3934"/>
+    </linearGradient>
+    <linearGradient id="hjt-paper" x1=".08" x2=".72" y2="1">
+      <stop stop-color="#fff4d9"/><stop offset=".35" stop-color="#eee1c5"/><stop offset=".59" stop-color="#e6d3af"/><stop offset="1" stop-color="#dbc5a1"/>
+    </linearGradient>
+    <linearGradient id="hjt-glare" x2="1" y2=".55">
+      <stop stop-color="#fff" stop-opacity=".11"/><stop offset=".16" stop-color="#ffead0" stop-opacity=".02"/>
+      <stop offset=".37" stop-color="#fff" stop-opacity=".09"/><stop offset=".39" stop-color="#fff" stop-opacity="0"/>
+      <stop offset=".84" stop-color="#1a0900" stop-opacity=".09"/><stop offset="1" stop-color="#fff" stop-opacity=".05"/>
+    </linearGradient>
+    <linearGradient id="hjt-steel" x2=".6" y2="1">
+      <stop stop-color="#fffbed"/><stop offset=".28" stop-color="#afaca2"/><stop offset=".6" stop-color="#6d685f"/><stop offset=".82" stop-color="#ece8da"/><stop offset="1" stop-color="#48443e"/>
+    </linearGradient>
+    <linearGradient id="hjt-bevel" x2="0" y2="1">
+      <stop stop-color="#8a8274"/><stop offset=".02" stop-color="#262320"/><stop offset=".22" stop-color="#35322f"/><stop offset=".99" stop-color="#191714"/><stop offset="1" stop-color="#030303"/>
+    </linearGradient>
+    <radialGradient id="hjt-glass">
+      <stop stop-color="#a49980" stop-opacity=".57"/><stop offset=".77" stop-color="#867a68" stop-opacity=".5"/><stop offset="1" stop-color="#514739" stop-opacity=".5"/>
+    </radialGradient>
+    <radialGradient id="hjt-ivory" cx=".32" cy=".12" r=".96">
+      <stop stop-color="#fff9e9"/><stop offset=".42" stop-color="#ede5cd"/><stop offset=".84" stop-color="#beb5a1"/><stop offset="1" stop-color="#817b6e"/>
+    </radialGradient>
+    <pattern id="hjt-ribs" width="6" height="6" patternUnits="userSpaceOnUse">
+      <path d="M0 1H6" stroke="#c5baa8" opacity=".2" stroke-width="1.6"/>
+      <path d="M0 4H6" stroke="#080605" opacity=".75" stroke-width="2.2"/>
+    </pattern>
+    <pattern id="hjt-grain" width="7" height="9" patternUnits="userSpaceOnUse">
+      <path d="M1 1h1m-1 6h2m2-3h1" stroke="#241003" stroke-opacity=".14"/>
+      <path d="M1 4h1m3-3h2m-2 7h1" stroke="#fff4d4" stroke-opacity=".18"/>
+    </pattern>
+    <pattern id="hjt-ticks" width="17" height="11" patternUnits="userSpaceOnUse">
+      <path d="M8.5 0v11" stroke="#d5c6a9" stroke-width="2"/>
+    </pattern>
+    <g id="hjt-screw">
+      <circle cy="1" r="20" fill="#0c0b0a" stroke="#70695f" stroke-width="2"/>
+      <circle r="16" fill="#252420" stroke="#0c0b0a" stroke-width="3"/>
+      <circle r="13.6" fill="url(#hjt-steel)" stroke="#a69f92"/>
+      <circle r="11.5" fill="none" stroke="#535049" stroke-width=".8"/>
+      <path d="M-2-9H2L3-3L9-2V2L3 3L2 9H-2L-3 3L-9 2V-2L-3-3Z" fill="#12100c" stroke="#eee6d8" stroke-width=".7"/>
+    </g>
+    <g id="hjt-bay">
+      <circle r="81" fill="#0c0b09" stroke="#645f54" stroke-width="2"/>
+      <circle cy="1" r="74" fill="#25221e" stroke="#494237" stroke-width="3"/>
+      <circle r="69" fill="#090806"/>
+    </g>
+    <g id="hjt-tooth">
+      <path d="M-11-43L-9-30L-7-28H7L9-30L11-43Z" fill="#71695a"/>
+      <path d="M-11-46L-9-34L-7-32H7L9-34L11-46Z" fill="#f4edda" stroke="#dbd1bc"/>
+      <path d="M-8-49V-56H8V-49Z" fill="#8a8171" stroke="#d3c8af"/>
+      <circle cx="25.5" cy="-44.2" r="5" fill="#211e18" stroke="#aaa08d" stroke-width="1.5"/>
+    </g>
+    <g id="hjt-spool">
+      <circle r="65" fill="url(#hjt-ivory)" stroke="#766c5e" stroke-width="2"/>
+      <circle r="60" fill="none" stroke="#fff8e5" stroke-width="1.8"/>
+      <circle r="44" fill="#716959" stroke="#aea390" stroke-width="2"/>
+      <circle cy="2" r="42" fill="#0a0907"/>
+      <use href="#hjt-tooth"/><use href="#hjt-tooth" transform="rotate(60)"/><use href="#hjt-tooth" transform="rotate(120)"/>
+      <use href="#hjt-tooth" transform="rotate(180)"/><use href="#hjt-tooth" transform="rotate(240)"/><use href="#hjt-tooth" transform="rotate(300)"/>
+    </g>
+    <clipPath id="hjt-slot"><rect x="386" y="224" width="228" height="87" rx="10"/></clipPath>
+    <clipPath id="hjt-label"><rect x="86" y="53" width="828" height="375" rx="27"/></clipPath>
+    <g id="hjt-coil">
+      <circle r="184" fill="#16110d" stroke="#100b09" stroke-width="6"/>
+      <circle r="178" fill="none" stroke="#463329" stroke-width="2"/>
+      <circle r="168" fill="none" stroke="#382b21" stroke-width="3"/>
+      <circle r="158" fill="none" stroke="#281e15" stroke-width="7"/>
+    </g>
+    <g id="hjt-lower">
+      <rect x="34" y="467" width="120" height="79" rx="11" fill="#1f1d1b" stroke="#726a5d" stroke-width="2"/>
+      <rect x="41" y="474" width="106" height="64" rx="7" fill="url(#hjt-ribs)"/>
+      <circle cx="166" cy="552" r="32" fill="#151310" stroke="#564f43" stroke-width="2"/>
+      <circle cx="166" cy="552" r="19" fill="#403832" stroke="#100f0e" stroke-width="4"/>
+      <path d="M28 450H182L163 537M28 560H134L178 601" fill="none" stroke="#857867" stroke-opacity=".34" stroke-width="3"/>
+    </g>
+  </defs>
+  <rect x="4" y="6" width="992" height="626" rx="40" fill="#0c0b0a"/>
+  <rect x="5" y="4" width="990" height="620" rx="39" fill="url(#hjt-rim)" stroke="#12100f" stroke-width="2"/>
+  <rect x="13" y="13" width="974" height="603" rx="30" fill="url(#hjt-smoke)" stroke="#181615" stroke-width="4"/>
+  <rect x="19" y="18" width="962" height="592" rx="25" fill="none" stroke="#cdbfa6" stroke-opacity=".45" stroke-width="1.5"/>
+  <rect x="27" y="82" width="36" height="341" rx="7" fill="url(#hjt-ribs)"/>
+  <rect x="937" y="82" width="36" height="341" rx="7" fill="url(#hjt-ribs)"/>
+  <rect x="101" y="22" width="798" height="13" rx="6" fill="url(#hjt-ribs)"/>
+  <use href="#hjt-lower"/><use href="#hjt-lower" transform="translate(1000) scale(-1 1)"/>
+  <rect x="75" y="43" width="850" height="396" rx="35" fill="#131210" stroke="#676057" stroke-width="2.2"/>
+  <rect x="80" y="47" width="840" height="386" rx="32" fill="#39332c" stroke="#070707" stroke-width="3"/>
+  <g clip-path="url(#hjt-label)">
+    <path fill="url(#hjt-paper)" d="M86 53H914V428H86Z"/>
+    <path fill="#d79a39" d="M86 170H914V217H86Z"/>
+    <path fill="#ce6129" d="M86 217H914V272H86Z"/>
+    <path fill="#a34024" d="M86 272H914V323H86Z"/>
+    <path fill="#602819" d="M86 323H914V366H86Z"/>
+    <path stroke="#675234" stroke-width="1.8" d="M219 103H764M219 142H764"/>
+    <rect x="120" y="77" width="72" height="67" rx="7" fill="#27211a"/>
+    <g font-family="Helvetica Neue,Arial,sans-serif" font-weight="700" fill="#31271e">
+      <text x="156" y="132" font-size="57" text-anchor="middle" fill="#f6e7cc">A</text>
+      <text x="882" y="124" font-size="44" letter-spacing="-2" text-anchor="end">HJ 01</text>
+      <text x="121" y="408" font-size="21" letter-spacing="3.3">STEREO</text>
+      <text x="880" y="408" text-anchor="end" font-size="21" letter-spacing="2.4">NORMAL BIAS</text>
+    </g>
+    <rect x="87" y="54" width="826" height="373" rx="26" fill="url(#hjt-grain)" stroke="#fff1d5" stroke-opacity=".65" stroke-width="2"/>
+  </g>
+  <rect x="159" y="154" width="682" height="227" rx="106" fill="#e5d3af"/>
+  <rect x="167" y="162" width="666" height="211" rx="98" fill="url(#hjt-bevel)" stroke="#0c0b09" stroke-width="4"/>
+  <rect x="176" y="171" width="648" height="193" rx="91" fill="url(#hjt-smoke)" stroke="#716a5f" stroke-opacity=".68" stroke-width="2"/>
+  <rect x="381" y="219" width="238" height="97" rx="14" fill="#080707" stroke="#6d6458" stroke-width="2"/>
+  <g clip-path="url(#hjt-slot)">
+    <rect x="385" y="224" width="230" height="87" fill="url(#hjt-glass)"/>
+    <use href="#hjt-coil" transform="translate(274 267)"/>
+    <use href="#hjt-coil" transform="translate(726 267) scale(.85)"/>
+    <path d="M386 225H614V310H386Z" fill="url(#hjt-glare)"/>
+    <path d="M388 227H611" stroke="#fff" stroke-opacity=".36" stroke-width="2"/>
+  </g>
+  <path d="M383 325H617V336H383Z" fill="url(#hjt-ticks)"/>
+  <path d="M384 325V342M500 325V342M616 325V342" stroke="#ddd0b6" stroke-width="2.5"/>
+  <g fill="#e1d8c2" font-family="Helvetica Neue,Arial,sans-serif" font-size="17" text-anchor="middle" font-weight="500">
+    <text x="389" y="208">100</text><text x="500" y="208">50</text><text x="613" y="208">0</text>
+  </g>
+  <use href="#hjt-bay" x="274" y="267"/><use href="#hjt-bay" x="726" y="267"/>
+  <g transform="translate(274 267)"><g class="hjt-reel"><use href="#hjt-spool"/></g></g>
+  <g transform="translate(726 267) rotate(24)"><g class="hjt-reel" style="animation-duration:3s"><use href="#hjt-spool"/></g></g>
+  <rect x="21" y="20" width="958" height="587" rx="27" fill="url(#hjt-glare)"/>
+  <path d="M174 622L217 465Q220 451 236 451H764Q780 451 783 465L826 622Z" fill="url(#hjt-bevel)" stroke="#0c0b09" stroke-width="5"/>
+  <path d="M182 616L224 467Q226 459 238 459H762Q774 459 776 467L818 616Z" fill="url(#hjt-ribs)" stroke="#777065" stroke-width="2"/>
+  <g fill="#0b0a08" stroke="#49433d" stroke-width="3">
+    <circle cx="279" cy="566" r="26"/><circle cx="721" cy="566" r="26"/>
+    <rect x="357" y="525" width="50" height="44" rx="14"/><rect x="593" y="525" width="50" height="44" rx="14"/>
+  </g>
+  <path d="M261 549A25 25 0 0 1 297 549M703 549A25 25 0 0 1 739 549M367 529H397M603 529H633" fill="none" stroke="#a49785" stroke-width="2"/>
+  <path d="M252 623H748" stroke="#080705" stroke-width="10"/>
+  <path d="M322 621H419M462 621H538M581 621H678" stroke="#77624b" stroke-width="3"/>
+  <use href="#hjt-screw" transform="translate(49 49) rotate(14)"/><use href="#hjt-screw" transform="translate(951 49) rotate(40)"/>
+  <use href="#hjt-screw" transform="translate(49 580) rotate(30)"/><use href="#hjt-screw" transform="translate(951 580) rotate(5)"/>
+  <use href="#hjt-screw" transform="translate(500 492) rotate(-12)"/>
+<text x="500" y="140" text-anchor="middle" fill="#34231c" font-family="Bradley Hand,Segoe Print,cursive" font-size="43" transform="rotate(-2 500 140)">Haejun Jung</text>
+</svg>
+</div>
+      <h2 id="song-title" lang="ko">서툴고 미완성인 우리</h2>
+      <p class="subtitle">Us, Imperfect and Unfinished</p>
+      <p class="credit">Co-created by Haejun Jung and Gemini AI</p>
+      <div class="transport">
+        <button type="button" aria-label="Play" autofocus>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path class="play-icon" d="M5 2 18 10 5 18Z"/><path class="pause-icon" d="M4 2H8V18H4ZM12 2H16V18H12Z"/></svg>
+        </button>
+        <input type="range" aria-label="Song position" min="0" max="1" value="0" step="0.1" disabled>
+        <time>0:00</time>
+      </div>
+      <p class="playback-error" role="alert" hidden>Couldn’t load the song. Press play to try again.</p>
+    </div>
+  </section>
 </dialog>
 <dialog id="display" aria-label="Research desktop">
   <button class="s-close" aria-label="Close research notes" id="close" autofocus></button>
   <iframe title="Working paper and research notes" src="/assets/studio/screen.html"></iframe>
-  <nav><button data-view="cv">CV</button><button data-view="library">Library</button></nav>
+  <nav><button data-view="cv">CV</button></nav>
 </dialog>
 <script src="/assets/studio/collection.js"></script>
 <script src="/assets/studio/cafe-menu.js"></script>
@@ -212,7 +376,7 @@ body:has(dialog[open]) #lights i{animation-play-state:paused}
 <script src="/assets/studio/pages.js"></script>
 <script src="/assets/studio/note.js"></script>
 <script src="/assets/study/audio.js"></script>
-<dialog id="atlas" aria-label="Places I’ve been"><button class="s-close" autofocus aria-label="Close globe"></button><iframe title="Interactive globe"></iframe></dialog>
+<dialog id="atlas" aria-label="Atlas"><button class="s-close" autofocus aria-label="Close globe"></button><iframe title="Interactive globe"></iframe></dialog>
 <script src="/assets/studio/three.js"></script>
 <script src="/assets/studio/textures.js"></script>
 <script src="/assets/studio/reading.js"></script>
@@ -220,6 +384,7 @@ body:has(dialog[open]) #lights i{animation-play-state:paused}
 <script src="/assets/studio/props.js"></script>
 <script src="/assets/studio/places.js"></script>
 <script src="/assets/studio/door.js"></script>
+<script src="/assets/studio/boston-light.js"></script>
 <script src="/assets/studio/room.js"></script>
 <script src="/assets/studio/objects.js"></script>
 <script src="/assets/studio/visitor.js"></script>

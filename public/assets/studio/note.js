@@ -8,7 +8,6 @@ window.mountNote = function (dialog) {
       <svg class="letter-postmark" viewBox="0 0 170 114" aria-hidden="true">
         <defs>
           <path id="letter-top" d="M76 57a37 37 0 0 1 74 0"/>
-          <path id="letter-bottom" d="M69 57a44 44 0 0 0 88 0"/>
         </defs>
         <g fill="none" stroke="currentColor" stroke-width="1.4">
           <circle cx="113" cy="57" r="52"/><circle cx="113" cy="57" r="49" stroke-width=".7"/>
@@ -18,8 +17,6 @@ window.mountNote = function (dialog) {
         </g>
         <g fill="currentColor" text-anchor="middle" font-size="10.5" letter-spacing="2.4">
           <text><textPath href="#letter-top" startOffset="50%">HAEJUN JUNG</textPath></text>
-          <text><textPath href="#letter-bottom" startOffset="50%">BOSTON</textPath></text>
-          <circle cx="73" cy="60" r="1.7"/><circle cx="153" cy="60" r="1.7"/>
         </g>
       </svg>
       <h2>Dear Haejun,</h2>
@@ -38,7 +35,7 @@ window.mountNote = function (dialog) {
         <div class="letter-foot">
           <p>${preview
             ? 'Only Haejun will receive your note.<br>This preview won’t send or save it.'
-            : 'Emailed privately to Haejun via <a href="https://000form.com/express/privacy-policy" target="_blank" rel="noopener noreferrer">000Form</a>.<br>It won’t be posted on this site.'}</p>
+            : 'Only Haejun will receive your note.<br>It won’t be posted on this site.'}</p>
           <button type="submit">${preview ? 'Preview note' : 'Send note'}</button>
         </div>
       </form>

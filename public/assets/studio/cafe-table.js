@@ -10,10 +10,10 @@ window.makeCafeTable=function(T,scene,grain){
     const points=profile.map(([r,y])=>new T.Vector2(r,y))
     return place(parent,new T.Mesh(new T.LatheGeometry(points,segments),material))
   }
-  function paint(w,h,draw){
+  function paint(w,h,draw,willReadFrequently=false){
     const sheet=document.createElement('canvas')
     sheet.width=w;sheet.height=h
-    draw(sheet.getContext('2d'),w,h)
+    draw(sheet.getContext('2d',{willReadFrequently}),w,h)
     const map=new T.CanvasTexture(sheet)
     map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
     return map
@@ -31,7 +31,7 @@ window.makeCafeTable=function(T,scene,grain){
   })
   // Fine pores and longer undulations break up the pendant and window reflections.
   // Sampling one tile at three scales avoids rendering the room a second time.
-  const pores=paint(512,512,(c,w,h)=>{
+  const pores=paint(256,256,(c,w,h)=>{
     const grain=c.createImageData(w,h)
     for(let i=0;i<grain.data.length;i+=4){
       grain.data[i]=random()*255
@@ -138,19 +138,26 @@ window.makeCafeTable=function(T,scene,grain){
       else c.stroke(line)
     }
     c.restore()
-    // Broken tooth of uncoated paper, including a little ink bleed at the printed areas.
-    const pixels=c.getImageData(0,0,w,h)
+    // A tile of paper grain avoids a full-size GPU readback on arrival.
+    const tile=document.createElement('canvas')
+    tile.width=tile.height=192
+    const ctx=tile.getContext('2d'),pixels=ctx.createImageData(192,192)
     for(let i=0;i<pixels.data.length;i+=4){
-      const tooth=(random()-.53)*36
-      for(let k=i;k<i+3;k++)pixels.data[k]+=tooth
+      const tooth=random()*36-18
+      pixels.data[i]=pixels.data[i+1]=pixels.data[i+2]=tooth>0?255:0
+      pixels.data[i+3]=Math.abs(tooth)*1.4
     }
-    c.putImageData(pixels,0,0)
-    c.lineWidth=1.5
-    for(let i=0;i<39000;i++){
-      const x=random()*w,y=random()*h
-      c.beginPath();c.moveTo(x,y);c.lineTo(x+random()*6,y-random()*5)
-      c.strokeStyle=i%3?'#7045261b':'#fff8ea79';c.stroke()
+    ctx.putImageData(pixels,0,0)
+    for(const ink of ['#7045261b','#fff8ea79']){
+      ctx.beginPath()
+      for(let i=0;i<850;i++){
+        const x=random()*192,y=random()*192
+        ctx.moveTo(x,y);ctx.lineTo(x+random()*6,y-random()*5)
+      }
+      ctx.strokeStyle=ink;ctx.stroke()
     }
+    c.fillStyle=c.createPattern(tile,'repeat')
+    c.fillRect(0,0,w,h)
   })
   const stock=new T.MeshStandardMaterial({color:0xdcc7a7,roughness:.86})
   const board=new T.BoxGeometry(width,slant,.0017)
@@ -162,7 +169,7 @@ window.makeCafeTable=function(T,scene,grain){
   place(front,new T.Mesh(new T.PlaneGeometry(width,slant),printed),0,0,.00093)
 
   // A thrown, narrow-mouthed celadon bottle with a trimmed foot and a pooled lip.
-  const glaze=paint(432,288,(c,w,h)=>{
+  const glaze=paint(216,144,(c,w,h)=>{
     const color=c.createLinearGradient(0,0,0,h)
     color.addColorStop(0,'#1b2826');color.addColorStop(.15,'#2c3428')
     color.addColorStop(.19,'#cca96d');color.addColorStop(.24,'#869785')
@@ -173,7 +180,7 @@ window.makeCafeTable=function(T,scene,grain){
     const cells=Array.from({length:24*18},()=>[random(),random(),random()-.5])
     const image=c.getImageData(0,0,w,h),data=image.data
     for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-      const u=x/18+.097*Math.sin(y*.28),v=y/16+.104*Math.sin(x*.16)
+      const u=x/9+.097*Math.sin(y*.56),v=y/8+.104*Math.sin(x*.32)
       let first=8,second=8,variation=0
       for(let a=Math.floor(u)-1;a<=Math.floor(u)+1;a++)for(let b=Math.floor(v)-1;b<=Math.floor(v)+1;b++){
         const cell=cells[(a+24)%24+24*((b+18)%18)]
@@ -187,11 +194,11 @@ window.makeCafeTable=function(T,scene,grain){
       data[i]+=tone+line*6;data[i+1]+=tone;data[i+2]+=tone
     }
     c.putImageData(image,0,0)
-    for(let i=0;i<1360;i++){
+    for(let i=0;i<340;i++){
       c.fillStyle=i%4?'#25181090':'#ffe7a8ab'
       c.fillRect(random()*w,random()*h,1+random()*1.5,1+random())
     }
-  })
+  },true)
   turn(vase,[[.027,0],[.027,.004],[.032,.006],[.038,.011],[.043,.02],[.046,.033],
     [.0465,.046],[.045,.058],[.041,.068],[.034,.077],[.025,.084],[.016,.092],[.012,.1],
     [.010,.122],[.011,.126],[.010,.127],[.007,.127],[.007,.121],[.008,.104],[0,.1]],

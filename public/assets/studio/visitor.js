@@ -1,3 +1,104 @@
+// Start fetching on intent. On fast connections the office also gives
+// each room a head start once its own first frame has actually painted.
+;(()=>{
+  const work=new Set()
+  const base=document.currentScript.src,posters=new Map()
+  window.roomPoster=function(key){
+    let file=matchMedia('(max-aspect-ratio:17/20)').matches?'foyer-mobile.jpg':'foyer.jpg'
+    if(key==='coffee'){
+      const hour=(new Date().getUTCHours()+9)%24
+      const day=window.seoulSun?window.seoulSun().elevation>-5:hour>=6&&hour<19
+      file='seat-'+(day?'day':'night')+(innerWidth/innerHeight<.84?'-mobile':'')+'.jpg'
+    }
+    const src=new URL(file,base).href
+    if(posters.get(key)?.src!==src){
+      const image=new Image()
+      image.fetchPriority='low'
+      image.src=src
+      posters.set(key,image)
+      image.decode().catch(()=>posters.delete(key))
+    }
+    return src
+  }
+  window.warmRoom=function(key){
+    if(key==='entrance')key='gallery'
+    const load=key==='gallery'?window.prepareGallery:key==='coffee'?window.prepareCafe:null
+    if(!load)return
+    window.roomPoster(key)
+    if(work.has(key))return
+    work.add(key)
+    load().catch(()=>work.delete(key))
+  }
+  function intent(e){window.warmRoom(e.target.closest?.('[data-view]')?.dataset.view)}
+  for(const type of ['pointerover','focusin','pointerdown'])document.addEventListener(type,intent,{passive:true})
+
+  const office=document.getElementById('world'),connection=navigator.connection
+  if(!office||connection?.saveData||/2g|3g/.test(connection?.effectiveType))return
+  const firstFrame=new MutationObserver(()=>{
+    if(!office.classList.contains('ready'))return
+    firstFrame.disconnect()
+    const prepare=()=>{
+      if(document.hidden||document.querySelector('dialog[open]'))return
+      window.warmRoom('coffee')
+      window.warmRoom('gallery')
+    }
+    if(window.requestIdleCallback)requestIdleCallback(prepare,{timeout:1500})
+    else setTimeout(prepare,260)
+  })
+  firstFrame.observe(office,{attributes:true,attributeFilter:['class']})
+})()
+
+// Only detached, stopped rooms are kept. A quick trip back to the desk
+// shouldn't force a fresh graphics context, shader compile and texture upload.
+window.roomCache=(()=>{
+  const idle=new Map()
+  const compact=matchMedia('(pointer:coarse)').matches||navigator.deviceMemory<=4
+  function dispose(room){
+    const {renderer,scene,hall,exterior}=room
+    hall?.floor.dispose()
+    exterior?.dispose()
+    const resources=new Set([scene.environment])
+    scene.traverse(o=>{
+      if(!o.isMesh)return
+      if(o.isInstancedMesh)resources.add(o)
+      resources.add(o.geometry)
+      for(const mat of [o.material].flat()){
+        resources.add(mat)
+        for(const item of Object.values(mat))if(item?.isTexture)resources.add(item)
+      }
+    })
+    for(const item of resources)item?.dispose()
+    renderer.dispose()
+    renderer.forceContextLoss()
+  }
+  function drop(key){
+    const room=idle.get(key)
+    if(!room)return
+    clearTimeout(room.timer)
+    idle.delete(key)
+    dispose(room)
+  }
+  function take(key){
+    if(compact)for(const other of idle.keys())if(other!==key)drop(other)
+    const room=idle.get(key)
+    if(!room)return null
+    if(room.renderer.getContext().isContextLost()){drop(key);return null}
+    clearTimeout(room.timer)
+    idle.delete(key)
+    return room
+  }
+  function save(key,room){
+    drop(key)
+    if(document.hidden||room.renderer.getContext().isContextLost())return dispose(room)
+    room.timer=setTimeout(()=>drop(key),compact?12000:35000)
+    idle.set(key,room)
+  }
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden)for(const key of idle.keys())drop(key)
+  })
+  return {take,save,dispose}
+})()
+
 // Shared walking controls. No animation loop runs while the room is still.
 window.museumVisitor=function({canvas,camera,render,canStand,hit,inspect,enabled,door,leave}){
   const pos=camera.position,rot=camera.rotation

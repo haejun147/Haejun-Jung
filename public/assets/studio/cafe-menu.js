@@ -1,5 +1,5 @@
-// One ink drawing on the foldout, a coffee cup with a record for a saucer.
-window.cafeCup=`<svg xmlns="http://www.w3.org/2000/svg" class="cm-cup" viewBox="0 0 132 99" fill="none" stroke="currentColor"
+// The invitation and the menu on the table share this ink drawing.
+const cafeCup=`<svg xmlns="http://www.w3.org/2000/svg" class="cm-cup" viewBox="0 0 132 99" fill="none" stroke="currentColor"
   stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
   <path d="M26 65C-7 73 1 88 37 92c31 4 79-1 89-14 5-7-9-12-30-14M20 71c-21 12 26 21 76 12 17-3 26-9 13-13M36 84c-14-1-21-8-8-11m56 8c11-1 26-6 18-9"/>
   <path d="M26 40c1 24 12 36 34 36 19 0 33-13 34-37m-68 1C27 29 93 29 94 39c0 10-69 13-68 1ZM94 43c18-12 27 13-7 19m7-14c12-8 12 4-3 9M35 53c2 7 4 10 8 13m-3-13 2 5"/>
@@ -8,12 +8,23 @@ window.cafeCup=`<svg xmlns="http://www.w3.org/2000/svg" class="cm-cup" viewBox="
   <path d="M65 23c-5-2-11 4-6 6 4 1 7-2 6-6Zm15-6c-6-2-10 3-7 6 4 1 8-2 7-6Z" fill="currentColor"/>
 </svg>`
 
-window.createCafeMenu=function(parent,letter,onPick){
-  const drinks=[
-    ['americano','Iced Americano','아이스 아메리카노'],
+function createCafeMenu(parent,letter,onPick){
+  const coffee=[
+    ['americano','Americano','아메리카노'],
     ['latte','Café Latte','카페라떼'],
-    ['tea','Jeju Black Tea','제주 홍차'],
-    ['matcha','Iced Matcha Latte','아이스 말차라떼']
+    ['cappuccino','Cappuccino','카푸치노'],
+    ['vanilla','Vanilla Latte','바닐라 라떼'],
+    ['mocha','Café Mocha','카페모카'],
+    ['einspanner','Einspänner','아인슈페너'],
+    ['macchiato','Caramel Macchiato','카라멜 마키아토']
+  ]
+  const tea=[
+    ['matcha','Matcha Latte','말차라떼'],
+    ['tea','Jeju Black Tea','제주 홍차']
+  ]
+  const evening=[
+    ['wine','Wine','와인'],
+    ['beer','Beer','맥주']
   ]
   const sweets=[
     ['icecream','Vanilla Ice Cream','바닐라 아이스크림'],
@@ -35,28 +46,36 @@ window.createCafeMenu=function(parent,letter,onPick){
     </button>
     <div class="cm-spread">
       <section class="cm-list">
-        <div class="cm-imprint">Café Haejun</div>
-        <h2>Menu</h2>
-        <p>Choose something for the table.</p>
-        <h3>Coffee &amp; Tea</h3>${items(drinks)}
-        <h3>Something Sweet</h3>${items(sweets)}
+        <h2>Café Menu</h2>
+        <div class="cm-first">
+          <h3>Signature</h3>
+          ${items([['contrarian','Contrarian Coffee','콘트래리언 커피']])}
+          <h3>Coffee</h3>${items(coffee)}
+        </div>
+        <div class="cm-second">
+          <h3>Tea</h3>${items(tea)}
+          <h3>Sweets</h3>${items(sweets)}
+          <h3>Evening</h3>${items(evening)}
+          <p class="cm-price">Free · Unlimited refills<small lang="ko">전 메뉴 무료 · 리필 무제한</small></p>
+        </div>
       </section>
-      <div class="cm-letter">${window.cafeCup}${letter}</div>
+      <div class="cm-letter">${cafeCup}${letter}</div>
     </div>`
   parent.append(menu)
   menu.onclick=event=>{
     event.stopPropagation()
+    if(!(event.target instanceof Element))return
     if(event.target===menu||event.target.closest('.cm-close'))return menu.close()
-    const choice=event.target.closest('[data-serving]')
+    const choice=event.target.closest('[data-serving]')?.getAttribute('data-serving')
     if(!choice)return
     menu.close()
-    onPick(choice.dataset.serving)
+    onPick(choice)
   }
   menu.onkeydown=event=>event.stopPropagation()
   return {
     open(key){
       for(const item of menu.querySelectorAll('[data-serving]')){
-        item.setAttribute('aria-pressed',String(item.dataset.serving===key))
+        item.setAttribute('aria-pressed',String(item.getAttribute('data-serving')===key))
       }
       if(!menu.open){
         menu.showModal()
@@ -70,3 +89,4 @@ window.createCafeMenu=function(parent,letter,onPick){
     }
   }
 }
+Object.assign(window,{cafeCup,createCafeMenu})

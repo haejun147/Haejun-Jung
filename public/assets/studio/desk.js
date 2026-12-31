@@ -243,7 +243,7 @@ window.furnish=function({T,scene:room,box,wood,hit,images}) {
     else curve([[.006,-.094,0],[.01,-.089,0],[.01,-.043,0],[.006,-.04,0]],.0016,brass,pen)
   }
   writingTool(jot,.104,.056,.02,-.8,false)
-  const research=hit(group(-.724,.882,.248),'library')
+  const research=group(-.724,.882,.248)
   surface(0,.0002,0,.97,.59,shade,research)
   for(let i=0;i<2;i++){
     const sheet=group(.157*i-.098,.003+i*.003,0,research)
