@@ -32,6 +32,9 @@ test('the café offers bilingual choices, unlimited refills and passes the selec
   const orders = [];
   window.createCafeMenu({ append() {} }, '', key => orders.push(key));
   assert.match(menu.innerHTML, /Free · Unlimited refills/);
+  assert.match(menu.innerHTML, /<h2>Café Haejun</);
+  assert.match(menu.innerHTML, /Château Margaux · 1 glass/);
+  assert.match(menu.innerHTML, /Beer · 1 glass/);
   const items = [...menu.innerHTML.matchAll(/data-serving="(\w+)">\s*<span>([^<]+)<\/span><small lang="ko">([^<]+)</g)];
   const names = new Map(items.map(([, key, en, ko]) => [key, [en, ko]]));
   assert.deepEqual(names.get('contrarian'), ['Contrarian Coffee', '콘트래리언 커피']);
@@ -51,8 +54,8 @@ test('the named music dialog credits the recording and exposes play, seek and cl
   const player = html.match(/<dialog id="player"[\s\S]*?<\/dialog>/)?.[0];
   assert.match(player, /aria-labelledby="song-title"/);
   assert.match(player, /id="song-title"[^>]*>서툴고 미완성인 우리/);
-  assert.match(player, /class="subtitle">[A-Za-z][^<]+</);
-  assert.match(player, /class="credit">[^<]*Haejun Jung[^<]*AI/);
+  assert.match(player, /class="subtitle">Beautifully Unfinished</);
+  assert.match(player, /class="credit">Co-created by Haejun Jung and Gemini</);
   assert.match(player, /data-cover="[^"]+" alt="[^"]+"/);
   assert.match(player, /aria-label="Play"/);
   assert.match(player, /type="range" aria-label="Song position"/);

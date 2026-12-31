@@ -12,8 +12,8 @@
     </article>`
   const coffee=`
     <article class="s-coffee">
-      <h2>Coffee <em>sometime?</em></h2>
-      <p>I’d love to get to know you. What are you working on these days, and how did you get into it?</p>
+      <h2>Coffee sometime?</h2>
+      <p>I’d love to get to know you. What’s your vision, and what are you doing to bring it to life?</p>
       <p>Maybe over coffee we’ll find a little corner of the world we’d like to change together.</p>
       <address>
         <a href="mailto:hgu.haejun@gmail.com?subject=Coffee%20chat">hgu.haejun@gmail.com</a>

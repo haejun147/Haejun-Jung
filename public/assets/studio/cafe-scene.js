@@ -111,7 +111,10 @@ window.cafeScene=function({world,images,selection,open,listen,leave,enabled,guid
       camera.position.set(entry.x,.319,entry.z)
       camera.rotation.set(entry.pitch,entry.yaw,0,'YXZ')
     }
-    vase.visible=ratio>1.19
+    // Keep the blossoms just left of the menu on the narrower tabletop view.
+    const across=clamp(.4*ratio*Math.tan(f)*2,.27,.35)
+    vase.position.set(-across*Math.cos(yaw)-.23*Math.sin(yaw),0,
+      across*Math.sin(yaw)-.23*Math.cos(yaw))
     const d=Math.min(devicePixelRatio,2,Math.sqrt(2100000/(w*h)))
     const width=Math.round(w*d),height=Math.round(h*d)
     if(canvas.width!==width||canvas.height!==height)renderer.setSize(width,height,false)

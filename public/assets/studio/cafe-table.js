@@ -44,7 +44,7 @@ window.makeCafeTable=function(T,scene,grain){
   pores.wrapS=pores.wrapT=T.RepeatWrapping
   wood.colorSpace=pores.colorSpace=T.NoColorSpace
   const varnish=new T.ShaderMaterial({
-    uniforms:{timber:{value:wood},pores:{value:pores},bottle:{value:true}},
+    uniforms:{timber:{value:wood},pores:{value:pores},bottle:{value:new T.Vector2()}},
     vertexShader:`
       varying vec3 point,n;
       varying vec2 st;
@@ -57,7 +57,7 @@ window.makeCafeTable=function(T,scene,grain){
       }`,
     fragmentShader:`
       uniform sampler2D timber,pores;
-      uniform bool bottle;
+      uniform vec2 bottle;
       varying vec3 point,n;
       varying vec2 st;
       float bell(float x){return exp(-x*x);}
@@ -93,12 +93,10 @@ window.makeCafeTable=function(T,scene,grain){
         float fade=smoothstep(.03,.064,cup.x)*(1.-smoothstep(.07,.31,cup.x));
         color*=1.-.28*fade*bell(cup.y*18.);
         color+=vec3(.31,.24,.18)*fade*rough*bell((cup.y+.026+ripple*.033)*71.);
-        if(bottle){
-          vec2 vase=reflected(vec2(-.37,-.118),sight);
-          float bottleFade=smoothstep(.007,.052,vase.x)*(1.-smoothstep(.048,.22,vase.x));
-          color*=1.-.35*bottleFade*bell(vase.y*19.);
-          color+=vec3(.26,.18,.11)*bottleFade*rough*bell((vase.y+.021+ripple*.027)*77.);
-        }
+        vec2 vase=reflected(bottle,sight);
+        float bottleFade=smoothstep(.007,.052,vase.x)*(1.-smoothstep(.048,.22,vase.x));
+        color*=1.-.35*bottleFade*bell(vase.y*19.);
+        color+=vec3(.26,.18,.11)*bottleFade*rough*bell((vase.y+.021+ripple*.027)*77.);
         gl_FragColor=vec4(pow(max(color,vec3(.0)),vec3(2.2)),1.);
         #include <colorspace_fragment>
       }`
@@ -115,7 +113,7 @@ window.makeCafeTable=function(T,scene,grain){
 
   const menu=place(scene,new T.Group(),-.108,0,-.02)
   const vase=place(scene,new T.Group(),-.37,0,-.118)
-  top.onBeforeRender=()=>{varnish.uniforms.bottle.value=vase.visible}
+  top.onBeforeRender=()=>varnish.uniforms.bottle.value.set(vase.position.x,vase.position.z)
   menu.rotation.y=.433
   const width=.178,rise=.226,spread=.054
   const slant=Math.hypot(rise,spread),tilt=Math.atan2(spread,rise)
@@ -127,8 +125,8 @@ window.makeCafeTable=function(T,scene,grain){
     c.textAlign='center';c.fillStyle=c.strokeStyle=ink
     c.font='normal 58px Baskerville, Georgia, serif'
     c.fillText('Café Haejun',400,171)
-    c.font='normal 179px Baskerville, Georgia, serif'
-    c.fillText('Menu',400,864)
+    c.font='normal 89.5px Baskerville, Georgia, serif'
+    c.fillText('Menu',400,818)
     c.save()
     c.translate(208,303);c.scale(2.92,2.92)
     c.lineWidth=2.2;c.lineJoin='round';c.lineCap='round'
@@ -228,7 +226,7 @@ window.makeCafeTable=function(T,scene,grain){
   }
   function blossom(x,y,z,s,yaw,pitch){
     branch.position.set(x,y,z);branch.rotation.set(pitch,yaw,yaw*.7)
-    branch.scale.setScalar(s);branch.updateMatrixWorld()
+    branch.scale.setScalar(1.4*s);branch.updateMatrixWorld()
     for(let j=0;j<5;j++){
       const a=j*tau/5
       bud(-.005*Math.sin(a),.005*Math.cos(a),0,.0045,.0057,.0013,j%2?0xfff4dd:0xf8e3ce,a)

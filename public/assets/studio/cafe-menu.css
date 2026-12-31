@@ -34,7 +34,7 @@
 .cafe-menu .cm-list h2{
   grid-column:3;grid-row:1;align-self:start;margin:0;
   writing-mode:vertical-rl;white-space:nowrap;text-transform:uppercase;
-  font:400 clamp(54px,min(5.65vw,8.4dvh),77px)/1 var(--type);
+  font:400 clamp(42px,min(5vw,7.6dvh),68px)/1 var(--type);
   letter-spacing:-.037em;word-spacing:.12em;
 }
 .cafe-menu .cm-list h3{
@@ -65,12 +65,11 @@
   display:flex;flex-direction:column;justify-content:center;
   background:#f2ebdf;
 }
-.cafe-menu .cm-cup{color:var(--rust);width:clamp(76px,7vw,100px);margin:0 0 clamp(18px,3.4dvh,38px) -3px}
+.cafe-menu .cm-cup{color:#211f1b;width:clamp(48px,4vw,60px);margin:0 0 clamp(18px,3.4dvh,38px) -3px}
 .cafe-menu .s-coffee{margin:0;width:100%}
 .cafe-menu .s-coffee h2{
-  margin:0 0 .45em -.03em;font:400 clamp(40px,4vw,58px)/.96 var(--type);letter-spacing:-.05em;
+  color:#171614;margin:0 0 .68em; font:400 clamp(28px,2.45vw,36px)/1.1 var(--type);letter-spacing:-.035em;
 }
-.cafe-menu .s-coffee h2 em{display:block;font-style:normal;color:var(--rust)}
 .cafe-menu .s-coffee p{
   margin:0;font:400 clamp(18px,1.48vw,22px)/1.38 var(--type);letter-spacing:-.012em;text-wrap:pretty;
 }
@@ -81,7 +80,7 @@
 }
 #study-view .cafe-menu .s-coffee a{
   display:inline-flex;align-items:center;min-height:44px;
-  color:var(--rust);text-underline-offset:.27em;text-decoration-color:#aa634e;
+  color:#211f1b;text-underline-offset:.27em;text-decoration-color:#8a8276;
 }
 @media(hover:hover){
   .cafe-menu :is([data-serving],.cm-close):hover{color:var(--rust)}
@@ -99,8 +98,7 @@
   .cafe-menu .cm-list h2{font-size:clamp(44px,8.6vw,72px)}
   .cafe-menu .cm-letter{position:relative;padding-block:30px 12px}
   .cafe-menu .cm-cup{position:absolute;top:23px;right:var(--gutter);width:55px}
-  .cafe-menu .s-coffee h2{font-size:clamp(28px,7.7vw,39px);line-height:1.07}
-  .cafe-menu .s-coffee h2 em{display:inline}
+  .cafe-menu .s-coffee h2{font-size:clamp(26px,7.1vw,34px);line-height:1.07}
   .cafe-menu .s-coffee p{font-size:18px;line-height:1.32}
   .cafe-menu .s-coffee p+p{margin-top:.56em}
   .cafe-menu .s-coffee address{margin-top:8px;font-size:13px}

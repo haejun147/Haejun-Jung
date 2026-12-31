@@ -23,8 +23,8 @@ function createCafeMenu(parent,letter,onPick){
     ['tea','Jeju Black Tea','제주 홍차']
   ]
   const evening=[
-    ['wine','Wine','와인'],
-    ['beer','Beer','맥주']
+    ['wine','Château Margaux · 1 glass','샤토 마고 · 레드 와인 한 잔'],
+    ['beer','Beer · 1 glass','맥주 한 잔']
   ]
   const sweets=[
     ['icecream','Vanilla Ice Cream','바닐라 아이스크림'],
@@ -46,7 +46,7 @@ function createCafeMenu(parent,letter,onPick){
     </button>
     <div class="cm-spread">
       <section class="cm-list">
-        <h2>Café Menu</h2>
+        <h2>Café Haejun</h2>
         <div class="cm-first">
           <h3>Signature</h3>
           ${items([['contrarian','Contrarian Coffee','콘트래리언 커피']])}
