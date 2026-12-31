@@ -94,13 +94,14 @@ body:has(dialog[open]) #lights i{animation-play-state:paused}
 #display nav{grid-row:3;align-items:center;font-size:14px}
 @media(max-width:650px){
  header{flex-direction:column;padding:10px 4vw 4vh;font-size:14px}
- header nav{gap:5vw}
+ header nav{gap:4vw;white-space:nowrap}
  footer{padding:3vh 5vw max(env(safe-area-inset-bottom),1vh)}
  #display iframe{border-radius:0}
 }
 @media(max-width:900px),(max-aspect-ratio:11/10){#display iframe{width:min(100vw,800px);height:calc(100dvh - var(--bar) * 2)}}
 </style>
 <link rel="stylesheet" href="/assets/studio/pages.css">
+<link rel="stylesheet" href="/assets/studio/note.css">
 <link rel="stylesheet" href="/assets/studio/collection.css">
 <link rel="stylesheet" href="/assets/studio/museum.css">
 <link rel="stylesheet" href="/assets/studio/cafe.css">
@@ -188,6 +189,7 @@ body:has(dialog[open]) #lights i{animation-play-state:paused}
     <button data-view="library">Library</button>
     <button data-view="gallery">Gallery</button>
     <button data-view="cv">CV</button>
+    <button data-view="note">Leave a note</button>
   </nav>
 </header>
 <footer>
@@ -208,6 +210,7 @@ body:has(dialog[open]) #lights i{animation-play-state:paused}
 <script src="/assets/studio/cafe-menu.js"></script>
 <script src="/assets/studio/cafe.js"></script>
 <script src="/assets/studio/pages.js"></script>
+<script src="/assets/studio/note.js"></script>
 <script src="/assets/study/audio.js"></script>
 <dialog id="atlas" aria-label="Places I’ve been"><button class="s-close" autofocus aria-label="Close globe"></button><iframe title="Interactive globe"></iframe></dialog>
 <script src="/assets/studio/three.js"></script>

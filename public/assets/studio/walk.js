@@ -1,10 +1,10 @@
 (()=>{
 const $=id=>document.getElementById(id),canvas=$('world'),hint=$('hint')
 const wallClock=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour:'numeric',minute:'2-digit'})
-const names={desktop:'Contrarian Entrepreneurship',coffee:'Café Haejun',about:'About',gallery:'Gallery',library:'Library',music:'Music',globe:'Places I’ve been',art:'Jazz print'}
+const names={desktop:'Contrarian Entrepreneurship',coffee:'Café Haejun',note:'Leave a note',gallery:'Gallery',library:'Library',music:'Music',globe:'Places I’ve been',art:'Jazz print'}
 let home=()=>{},request=()=>{},stop=()=>{}
 const studyURL=location.href.split('#')[0]
-const sections=new Set(['about','coffee','gallery','library','cv','desktop','globe','art'])
+const sections=new Set(['about','coffee','gallery','library','cv','note','desktop','globe','art'])
 function open(key,photo,record=true){
  hint.hidden=true;stop()
  if(key==='music')return studySound.toggle()

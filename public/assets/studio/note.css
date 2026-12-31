@@ -1,0 +1,117 @@
+#study-view.s-letter {
+  color-scheme: light;
+  background: #f6ebd7;
+  color: #35261b;
+}
+.s-letter .s-close {right: max(7.5vw, var(--side))}
+.letter-paper {
+  min-height: 100%;
+  display: grid;
+  place-items: center;
+  background: url(paper.webp) center / 100% 100% no-repeat;
+  padding: max(var(--bar),8vh) 0;
+}
+.letter-inner {
+  position: relative;
+  width: min(59%, 780px);
+  margin-right: 3%;
+}
+.letter-inner [hidden] {display: none}
+.letter-postmark {
+  position: absolute;
+  right: 0;
+  top: -12px;
+  width: clamp(110px,12vw,162px);
+  transform: rotate(-11deg);
+  color: #963f22;
+  opacity: .81;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+.letter-inner h2 {
+  margin: 0 0 clamp(30px,5dvh,60px) -.04em;
+  font: 400 clamp(46px,5vw,78px)/1.1 var(--display-font);
+  letter-spacing: -.055em;
+}
+.letter-inner :is(input, textarea) {
+  display: block;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #302319;
+  caret-color: #8f391e;
+  width: 100%;
+  padding: 0;
+  font: 400 clamp(19px,1.6vw,23px)/1.5 var(--display-font);
+}
+.letter-inner textarea {
+  --line: clamp(32px,4.6dvh,46px);
+  font-size: clamp(21px,1.8vw,27px);
+  line-height: var(--line);
+  min-height: calc(var(--line) * 4);
+  height: calc(var(--line) * 5);
+  resize: vertical;
+  background: repeating-linear-gradient(transparent 0 calc(var(--line) - 1px),#82664c50 calc(var(--line) - 1px) var(--line)) local;
+}
+.letter-inner :is(input,textarea)::placeholder {color: #796755;opacity: 1}
+.letter-inner :is(input,textarea):focus {outline: none;border-color: #823920}
+.letter-inner textarea:focus {box-shadow: inset 0 -1px #9a583b}
+.letter-details {
+  display: grid;
+  grid-template-columns: 2fr 3fr;
+  gap: 7%;
+  margin: clamp(26px,5dvh,56px) 0;
+}
+.letter-details label {font: 500 14px/1.4 "Helvetica Neue",Arial,sans-serif}
+.letter-details small {font-size: 12px;color: #705945;margin-left: 4px}
+.letter-details input {border-bottom: 1px solid #866b515e;height: 44px}
+.letter-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+}
+.letter-foot p,.letter-status {
+  font: 400 14px/1.52 "Helvetica Neue",Arial,sans-serif;
+  color: #6b5746;
+  margin: 0;
+}
+.letter-status {color: #8e3019;margin: 0 0 1.2em}
+.letter-foot button {
+  flex: none;
+  padding: 0 26px;
+  min-height: 48px;
+  color: #fff5df;
+  background: #853c22;
+  font: 400 20px/1.1 var(--display-font);
+  border-radius: 3px;
+}
+.letter-foot button:hover {background: #692c14}
+.letter-foot button:focus-visible {outline: 2px solid #733117;outline-offset: 4px}
+.letter-foot button:disabled {opacity: .65;cursor: wait}
+.letter-result {outline: none;overflow-wrap: anywhere}
+.letter-copy,.letter-signature {white-space: pre-wrap;font: 400 clamp(21px,1.85vw,28px)/1.55 var(--display-font)}
+.letter-signature {margin-bottom: 2.5em;color: #75422c;font-size: 19px}
+@media (max-width: 1000px) {
+  .letter-paper {background-size: 113% 100%}
+  .letter-inner {width: 70%}
+  .letter-inner h2 {font-size: 46px}
+  .letter-details {gap: 5%}
+}
+@media (max-width: 720px) {
+  .s-letter .s-close {right: calc(var(--side) - 9px)}
+  .letter-paper {padding: max(80px,calc(var(--crest) + 60px)) 0 48px;background-size:auto 100%;background-position:11% center}
+  .letter-inner {width: 80%;margin-right: -5%}
+  .letter-inner h2 {font-size: clamp(33px,9.3vw,48px);margin-bottom: 32px}
+  .letter-postmark {width: min(24vw,108px);top: -7px}
+  .letter-details {grid-template-columns: 1fr;gap: 22px;margin-block: 26px}
+  .letter-inner input {font-size: 18px}
+  .letter-foot {align-items: start;flex-direction: column;gap: 18px}
+  .letter-foot p {font-size: 13px}
+  .letter-foot button {width: 100%;font-size: 19px}
+  .letter-inner textarea {resize: none;--line: 34px}
+}
+@media (max-height: 680px) and (max-width: 720px) {
+  .letter-inner textarea {height: calc(var(--line) * 4)}
+  .letter-details {gap: 14px;margin-block: 20px}
+}

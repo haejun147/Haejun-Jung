@@ -205,7 +205,7 @@ window.furnish=function({T,scene:room,box,wood,hit,images}) {
   mesh(new T.PlaneGeometry(.751,.447),screen,0,.246,.013,lid).castShadow=false
   hit(laptop,'desktop')
   curve([[-.247,.91,.065],[-.36,.91,.05],[-.4,.89,-.25],[-.6,.89,-.51],[-.62,.87,-.55],[-.59,.19,-.53]],.004,steel,scene)
-  const jot=hit(group(.685,.883,.288),'about')
+  const jot=hit(group(.685,.883,.288),'note')
   jot.rotation.y=.13
   surface(0,.001,0,.75,.53,shade,jot)
   bevel(0,.008,0,.509,.012,.369,.006,edge,jot)
@@ -216,8 +216,13 @@ window.furnish=function({T,scene:room,box,wood,hit,images}) {
       const g=c.createLinearGradient(0,0,640,0)
       ;['#ba9b70','#ecd8ae','#fff1cd','#e6d6b4'].forEach((v,i)=>g.addColorStop(side?1-[0,.09,.46,1][i]:[0,.09,.46,1][i],v))
       c.fillStyle=g;c.fillRect(0,0,640,900);c.fillStyle='#393128';c.font='42px "Bradley Hand",cursive'
-      c.fillText(side?'New ideas':'Questions for later',65,81)
-      const lines=side?['Same idea. Different value.','','What do I notice that someone','else might miss entirely?','','How does a founder look at','an empty restaurant at 3 p.m.?','','What if the empty tables could','be a workspace by the hour?','','Talk to founders. Ask when','they first saw the opportunity.']:['What do founders learn','from a failed attempt?','','What do they keep?','What do they let go?','','How do they tell the story?','','Come back to this tomorrow.','','Follow up with a coffee.']
+      c.fillText(side?'New ideas':'Leave a note',65,81)
+      const lines=side?['Same idea. Different value.','','What do I notice that someone','else might miss entirely?','','How does a founder look at','an empty restaurant at 3 p.m.?','','What if the empty tables could','be a workspace by the hour?','','Talk to founders. Ask when','they first saw the opportunity.']:['Dear Haejun,']
+      if(!side){
+        c.fillStyle='#8e563560'
+        for(let y=191;y<838;y+=58)c.fillRect(60,y,520,2)
+        c.fillStyle='#393128'
+      }
       c.font='29px "Bradley Hand", cursive'
       lines.forEach((v,i)=>c.fillText(v,58+9*Math.sin(i*10),161+i*49,520))
       c.strokeStyle='#8e5635';c.beginPath();c.moveTo(60,99);c.quadraticCurveTo(220,90,399,95);c.stroke()
