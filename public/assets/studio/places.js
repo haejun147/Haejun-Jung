@@ -1,11 +1,15 @@
-// Regional coordinates represent Colorado, Mallorca and Tuscany as a whole.
+// Regional coordinates represent Colorado, Rhode Island, Mallorca and Tuscany as a whole.
 window.TRAVEL_PLACES = [
   ['Boston','United States',42.3601,-71.0589],
+  ['Rhode Island','United States',41.68,-71.51],
   ['Colorado','United States',38.9972,-105.5478],
   ['Monterrey','Mexico',25.6866,-100.3161],
   ['San Francisco','United States',37.7749,-122.4194],
   ['Seattle','United States',47.6062,-122.3321],
   ['Toronto','Canada',43.6532,-79.3832],
+  ['Montréal','Canada',45.5017,-73.5673],
+  ['Abu Dhabi','United Arab Emirates',24.4539,54.3773],
+  ['Manila','Philippines',14.5995,120.9842],
   ['Beijing','China',39.9042,116.4074],
   ['Fukuoka','Japan',33.5902,130.4017],
   ['Qingdao','China',36.0671,120.3826],

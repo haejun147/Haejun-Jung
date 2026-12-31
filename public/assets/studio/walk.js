@@ -107,6 +107,44 @@ function walk({renderer,scene,camera,targets,props,door,loadPrints}){
   }
  }
  let yaw,pitch,goal,pending=false,dirty=true,last=0,drag,hover,settle=0,pixelRatio=1,low=false,frames=0,dtMean=17
+ // Load the map only on the first direct hover, never during office entry.
+ const baseMap=earth.material.map
+ let detail,loadingMap=false,lastUV
+ function countryHint(uv){
+  lastUV=uv
+  if(uv&&!detail&&!loadingMap){
+   loadingMap=true
+   const script=document.createElement('script')
+   script.src='/assets/studio/countries.js'
+   script.onerror=()=>{loadingMap=false}
+   script.onload=()=>{
+    const panel=document.createElement('canvas')
+    const w=panel.width=1024,h=panel.height=512
+    const c=panel.getContext('2d'),paths=[]
+    c.drawImage(baseMap.image,0,0,w,h)
+    const ids=window.mapBorders(c,w,h,(id,path)=>paths[id]=path)
+    const atlas=new T.CanvasTexture(panel)
+    atlas.colorSpace=T.SRGBColorSpace
+    detail={w,h,c,ids,paths,atlas,base:c.getImageData(0,0,w,h),active:0}
+    if(lastUV&&!hint.hidden){const name=countryHint(lastUV);if(name)hint.textContent=name;request()}
+   }
+   document.head.append(script)
+  }
+  if(!detail)return
+  const {w,h,c,ids,paths,atlas,base}=detail
+  const id=uv?ids[Math.min(h-1,Math.floor((1-uv.y)*h))*w+Math.min(w-1,Math.floor(uv.x*w))]:0
+  if(detail.active!==id){
+   detail.active=id
+   if(id){
+    c.putImageData(base,0,0)
+    c.fillStyle='#ffad54';c.strokeStyle='#fff0c2';c.lineWidth=2
+    c.fill(paths[id],'evenodd');c.stroke(paths[id]);atlas.needsUpdate=true
+   }
+   earth.material.map=earth.material.emissiveMap=id?atlas:baseMap
+   dirty=true
+  }
+  return id?window.ATLAS_COUNTRIES[id-1][0]:null
+ }
  function resize(){
   camera.aspect=innerWidth/innerHeight
   camera.fov=camera.aspect<.7?clamp(65+( .46-camera.aspect)*70,62,78):camera.aspect<1.15?52:camera.aspect<1.55?44:39
@@ -133,11 +171,11 @@ function walk({renderer,scene,camera,targets,props,door,loadPrints}){
   const r=result[0]
   let o=r.object.userData.instances?.[r.instanceId]||r.object
   while(o&&!o.userData.key)o=o.parent
-  return {point:r.point,key:o?.userData.key,photo:o?.userData.photo}
+  return {uv:r.object===earth?r.uv:null,point:r.point,key:o?.userData.key,photo:o?.userData.photo}
  }
  let entering=0
  stop=()=>{
-  clearTimeout(entering);entering=0;door.reset()
+  clearTimeout(entering);entering=0;door.reset();countryHint(null)
   goal=null;keys.clear();drag=null;hover=null;pointers.clear();hint.hidden=true
   canvas.style.cursor='grab'
  }
@@ -183,10 +221,11 @@ function walk({renderer,scene,camera,targets,props,door,loadPrints}){
   }
   const moving=!!(keys.size||goal||drag?.moved||ms<settle)
   if(hover&&!moving&&!entering){
-   const {key}=pick(hover.x,hover.y)
+   const {key,uv}=pick(hover.x,hover.y)
+   const country=countryHint(uv)
    door.aim(key==='entrance'?1:0)
    canvas.style.cursor=key?'pointer':'grab';hint.hidden=!key||key==='entrance'
-   if(!hint.hidden){hint.textContent=key==='clock'?hoverNames():names[key];hint.style.left=clamp(hover.x,120,innerWidth-120)+'px';hint.style.top=Math.max(51,hover.y-16)+'px'}
+   if(!hint.hidden){hint.textContent=key==='clock'?hoverNames():country||names[key];hint.style.left=clamp(hover.x,120,innerWidth-120)+'px';hint.style.top=Math.max(51,hover.y-16)+'px'}
    hover=null
   }
   if(moving&&!entering)door.aim(0)
@@ -212,7 +251,7 @@ function walk({renderer,scene,camera,targets,props,door,loadPrints}){
  }
  canvas.onpointerdown=e=>{
   if(window.officeEntry||entering)return
-  canvas.setPointerCapture(e.pointerId);hint.hidden=true;hover=null;goal=null
+  countryHint(null);canvas.setPointerCapture(e.pointerId);hint.hidden=true;hover=null;goal=null
   pointers.set(e.pointerId,[e.clientX,e.clientY])
   drag={x:e.clientX,y:e.clientY,yaw,pitch,moved:pointers.size>1}
  }
@@ -244,12 +283,12 @@ function walk({renderer,scene,camera,targets,props,door,loadPrints}){
   if(key)open(key,photo)
   else if(point){goal=point;request()}
  }
- canvas.onpointerleave=()=>{hover=null;hint.hidden=true;if(!entering){door.aim(0);rove()}}
+ canvas.onpointerleave=()=>{countryHint(null);hover=null;hint.hidden=true;if(!entering){door.aim(0);rove()}}
  canvas.onpointercancel=()=>{stop();request()}
  canvas.oncontextmenu=e=>e.preventDefault()
  canvas.onwheel=e=>{
   if(window.officeEntry||e.ctrlKey)return
-  e.preventDefault();hint.hidden=true;goal=hover=null
+  e.preventDefault();countryHint(null);hint.hidden=true;goal=hover=null
   translate(clamp(e.deltaX*.002,-.23,.23),clamp(-e.deltaY*.002,-.23,.23))
   settle=performance.now()+140;request()
  }
@@ -257,7 +296,7 @@ function walk({renderer,scene,camera,targets,props,door,loadPrints}){
   if(window.officeEntry||document.querySelector('dialog[open]')||e.ctrlKey||e.metaKey||e.altKey)return
   if(e.code==='Home'||e.code==='Escape'){home();return}
   if(!/^(Key[WASDQE]|Arrow(Left|Right|Up|Down))$/.test(e.code))return
-  e.preventDefault();keys.add(e.code);goal=null;hint.hidden=true;request()
+  e.preventDefault();keys.add(e.code);countryHint(null);hover=null;goal=null;hint.hidden=true;request()
  })
  addEventListener('keyup',e=>{if(keys.delete(e.code))request()})
  addEventListener('blur',stop)

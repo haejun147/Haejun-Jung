@@ -22,6 +22,8 @@ canvas:focus-visible{outline:1px solid #d7b781;outline-offset:8px}
 .sky:after{box-shadow:inset -1px -1px 4px #dac59b85,inset 2px 2px 4px #ffe8ac80}
 .glow{background:radial-gradient(ellipse at 26% 17%,#ffe4b124,transparent 39%),radial-gradient(circle at 62% 116%,#3e7aab3b,transparent 37%)}
 #pin{position:absolute;pointer-events:none;transform:translate(-50%,-100%);padding:6px 11px;border-radius:4px;box-shadow:0 3px 15px #0005;color:#fff3dc;background:#0a151bf0;white-space:nowrap;font-size:14px}
+#pin{max-width:86vw;white-space:normal;text-align:center;line-height:1.35;z-index:1}
+#pin small{display:block;color:#dfc496;font-size:12px}
 @media(max-width:680px) and (orientation:portrait){h1{top:calc(50dvh - 47vw - 7vh)}}
 @media(max-height:520px){h1{top:6vh}.sky{width:min(93vw,74dvh)}}
 </style>
@@ -36,6 +38,7 @@ canvas:focus-visible{outline:1px solid #d7b781;outline-offset:8px}
  </div>
 </main>
 <script src="./places.js"></script>
+<script src="./countries.js"></script>
 <script>
 // Geographic data from Natural Earth (public domain).
 const canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d')
@@ -45,7 +48,11 @@ const d=Math.PI/180,cos=Math.cos,sin=Math.sin,clamp=(v,a,b)=>Math.max(a,Math.min
 const wrap=v=>((v+540)%360+360)%360-180
 const motion=matchMedia('(prefers-reduced-motion:reduce)')
 let latitude=34,longitude=18,selection,hovered,drag,turn,frame,texture
+let coast,land,focusLand
+const countries=window.ATLAS_COUNTRIES||[]
+const countryIds=new Map(countries.map(([name],i)=>[name,i+1]))
 function select(place){
+ coast=land=focusLand=null
  selection=place
  hovered=null
  const delta=wrap(place.lng-longitude)
@@ -69,7 +76,7 @@ function hemisphere(n){
    image.data[4*k+3]=255
   }
  }
- return {n,image,dz,light,shine}
+ return {n,image,dz,light,shine,ids:new Uint8Array(len)}
 }
 let fine,coarse,cached
 function renderTexture(moving,ca,sa){
@@ -89,6 +96,7 @@ function renderTexture(moving,ca,sa){
    u=(u-Math.floor(u))*w
    const v=clamp((.5-Math.asin(clamp(sy+z*sa,-1,1))/Math.PI)*h,0,h-1.001)
    const ix=u|0,iy=v|0,fx=u-ix,fy=v-iy
+   mesh.ids[a]=texture.ids[ix+iy*w]
    const b=4*(ix+iy*w),r=ix===w-1?b-4*(w-1):b+4
    for(let c=0;c<3;c++){
     const top=src[b+c]+fx*(src[r+c]-src[b+c])
@@ -101,8 +109,33 @@ function renderTexture(moving,ca,sa){
  cached={mesh,latitude,longitude}
 }
 function requestDraw(){if(!frame&&texture&&fine)frame=requestAnimationFrame(render)}
+const overlay=document.createElement('canvas'),ink=overlay.getContext('2d')
+function highlight(id,len){
+ if(!id)return
+ if(cached.active!==id){
+  const {n,ids}=cached.mesh
+  if(overlay.width!==n)overlay.width=overlay.height=n
+  const rgba=ink.createImageData(n,n),data=rgba.data
+  for(let i=0;i<ids.length;i++)if(ids[i]===id){
+   const edge=ids[i-1]!==id||ids[i+1]!==id||ids[i-n]!==id||ids[i+n]!==id
+   data[i*4]=255;data[i*4+1]=edge?239:140;data[i*4+2]=edge?183:52;data[i*4+3]=edge?240:150
+  }
+  ink.putImageData(rgba,0,0);cached.active=id
+ }
+ ctx.drawImage(overlay,0,0,len,len)
+}
 function render(now){
  frame=0
+ if(coast){
+  const dt=clamp(now-coast.last,0,45)
+  coast.last=now
+  longitude=wrap(longitude-coast.x*dt)
+  latitude=clamp(latitude+coast.y*dt,-88,88)
+  const damp=Math.exp(-dt/155)
+  coast.x*=damp;coast.y*=damp
+  if(Math.hypot(coast.x,coast.y)<.006)coast=null
+  else requestDraw()
+ }
  if(turn){
   const p=turn.duration?clamp((now-turn.start)/turn.duration,0,1):1
   const a=p*p*(3-2*p)
@@ -114,7 +147,7 @@ function render(now){
  const len=canvas.clientWidth,scale=canvas.width/len,radius=len/2
  if(!len)return
  const ca=cos(latitude*d),sa=sin(latitude*d)
- renderTexture(Boolean(turn||drag),ca,sa)
+ renderTexture(Boolean(turn||drag||coast),ca,sa)
  ctx.setTransform(scale,0,0,scale,0,0)
  ctx.clearRect(0,0,len,len)
  ctx.drawImage(scratch,0,0,len,len)
@@ -123,12 +156,31 @@ function render(now){
   p.z=ca*z+sa*sin(lat)
   p.x=radius*(1+cos(lat)*sin(a))
   p.y=radius*(1-ca*sin(lat)+sa*z)
+  p.anchorX=p.x;p.anchorY=p.y
  }
 
  const front=places.filter(p=>p.z>.02)
- const label=hovered||selection
- front.sort((a,b)=>Number(a===label)-Number(b===label))
+ const region=land||(!hovered&&!selection&&focusLand)
+ const label=hovered||region||selection
+ if(!turn&&!drag&&!coast)highlight(label?.id||countryIds.get(label?.country),len)
+
  const unit=clamp(radius/300,.67,1.13)
+ // Separate close pins while keeping a fine stem at each real coordinate.
+ const gap=Math.max(12,unit*14)
+ for(let pass=0;pass<6;pass++)for(let i=0;i<front.length;i++)for(let j=0;j<i;j++){
+  const a=front[i],b=front[j],dx=a.x-b.x,dy=a.y-b.y,r=Math.hypot(dx,dy)
+  if(r>=gap||!r)continue
+  const f=(gap-r)/(2*r)
+  a.x+=dx*f;a.y+=dy*f;b.x-=dx*f;b.y-=dy*f
+ }
+ for(const p of front){
+  const x=p.anchorX,y=p.anchorY
+  if(Math.hypot(p.x-x,p.y-y)>2){
+   ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(p.x,p.y)
+   ctx.strokeStyle='#fff1c7';ctx.lineWidth=1;ctx.stroke()
+  }
+ }
+ front.sort((a,b)=>Number(a===label)-Number(b===label))
  for(const p of front){
   const active=p===label,size=unit*(active?6:3.9)
   const glow=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,size*3.8)
@@ -145,9 +197,18 @@ function render(now){
  }
  pin.hidden=!label||!!drag||!!turn||label.z<.02
  if(!pin.hidden){
-  if(pin.textContent!==label.name)pin.textContent=label.name
-  pin.style.left=clamp(label.x,65,len-65)+'px'
-  pin.style.top=(label.y-14)+'px'
+  if(pin.dataset.name!==label.name){
+   pin.dataset.name=label.name;pin.textContent=label.name
+   if(label.country){
+    const line=document.createElement('small')
+    line.textContent=label.country;pin.append(line)
+   }
+  }
+  const margin=pin.offsetWidth/2+4
+  pin.style.left=clamp(label.x,margin,len-margin)+'px'
+  const below=label.y<pin.offsetHeight+20||front.some(other=>other!==label&&
+   Math.abs(other.x-label.x)<margin&&other.y<label.y-7&&other.y>label.y-19-pin.offsetHeight)
+  pin.style.top=(below&&label.y+pin.offsetHeight+20<len?label.y+pin.offsetHeight+16:label.y-16)+'px'
  }
 }
 function near(x,y,limit=13){
@@ -158,32 +219,48 @@ function near(x,y,limit=13){
  }
  return candidates.sort((a,b)=>a[0]-b[0]).map(a=>a[1])
 }
+function countryAt(x,y){
+ if(!cached)return null
+ const {n,ids}=cached.mesh,k=n/canvas.clientWidth
+ const id=ids[Math.floor(y*k)*n+Math.floor(x*k)]
+ return id?{name:countries[id-1][0],id,x,y,z:1}:null
+}
 canvas.onpointerdown=e=>{
  if(!e.isPrimary||e.button!==0)return
- turn=null;hovered=null
+ turn=coast=hovered=land=focusLand=null
  canvas.setPointerCapture(e.pointerId)
- drag={id:e.pointerId,x:e.clientX,y:e.clientY,lat:latitude,lon:longitude}
+ drag={id:e.pointerId,x:e.clientX,y:e.clientY,lat:latitude,lon:longitude,last:e.timeStamp,dx:0,dy:0}
 }
 canvas.onpointermove=e=>{
  if(!drag){
-  const point=near(e.offsetX,e.offsetY)[0]
-  if(point!==hovered){hovered=point;canvas.style.cursor=point?'pointer':'';requestDraw()}
+  if(turn||coast||e.pointerType==='touch')return
+  hovered=near(e.offsetX,e.offsetY,8)[0]
+  land=hovered?null:countryAt(e.offsetX,e.offsetY)
+  canvas.style.cursor=hovered||land?'pointer':''
+  requestDraw()
   return
  }
  if(drag.id!==e.pointerId)return
  const dx=e.clientX-drag.x,dy=e.clientY-drag.y
  if(!drag.moved&&Math.hypot(dx,dy)<4)return
  drag.moved=true;selection=null
+ const dt=Math.max(8,e.timeStamp-drag.last)
+ drag.vx=clamp(153*(dx-drag.dx)/canvas.clientWidth/dt,-.22,.22)
+ drag.vy=clamp(146*(dy-drag.dy)/canvas.clientHeight/dt,-.16,.16)
+ drag.last=e.timeStamp;drag.dx=dx;drag.dy=dy
  longitude=wrap(drag.lon-153*dx/canvas.clientWidth)
  latitude=clamp(drag.lat+146*dy/canvas.clientHeight,-88,88)
  requestDraw()
 }
-canvas.onpointerleave=()=>{hovered=null;requestDraw()}
+canvas.onpointerleave=()=>{hovered=land=null;requestDraw()}
 canvas.onpointerup=e=>{
  if(drag?.id!==e.pointerId)return
- const points=drag.moved?[]:near(e.offsetX,e.offsetY,e.pointerType==='touch'?21:13)
+ const points=drag.moved?[]:near(e.offsetX,e.offsetY,e.pointerType==='touch'?16:8)
+ if(!drag.moved&&!points.length)focusLand=countryAt(e.offsetX,e.offsetY)
+ if(drag.moved&&!motion.matches&&e.timeStamp-drag.last<65)
+  coast={x:drag.vx,y:drag.vy,last:performance.now()}
  drag=null
- const next=points[0]===selection?points[1]:points[0]
+ const next=points[0]
  if(next)select(next)
  else selection=null
  requestDraw()
@@ -201,13 +278,15 @@ function resize(){
  if(!n||n===fine?.n)return
  canvas.width=canvas.height=n
  fine=hemisphere(n);coarse=n>400?hemisphere(400):fine
- cached=null;requestDraw()
+ hovered=land=focusLand=null;cached=null;requestDraw()
 }
 const map=new Image()
 map.onload=()=>{
  const src=document.createElement('canvas'),c=src.getContext('2d')
  src.width=map.naturalWidth;src.height=map.naturalHeight;c.drawImage(map,0,0)
+ const ids=window.mapBorders?.(c,src.width,src.height)||new Uint8Array(src.width*src.height)
  texture=c.getImageData(0,0,src.width,src.height)
+ texture.ids=ids
  requestDraw()
 }
 resize()
