@@ -34,7 +34,7 @@ document.addEventListener('close',event=>{
  if(event.target.parentElement===document.body&&history.state?.studyView&&!document.querySelector('body>dialog[open]'))history.back()
 },true)
 document.querySelectorAll('[data-view]').forEach(el=>el.onclick=()=>open(el.dataset.view))
-$('name').onclick=$('reset').onclick=()=>home()
+$('name').onclick=()=>home()
 $('close').onclick=()=>$('display').close()
 $('art').querySelector('button').onclick=()=>$('art').close()
 $('atlas').querySelector('button').onclick=()=>$('atlas').close()
@@ -246,5 +246,5 @@ function walk({renderer,scene,camera,targets,props,door}){
  setInterval(update,1000)
  resize();home();update()
 }
-createStudy(canvas).then(walk).catch(error=>{console.error(error);canvas.hidden=true;$('reset').textContent='Reload';$('reset').onclick=()=>location.reload()})
+createStudy(canvas).then(walk).catch(error=>{console.error(error);canvas.hidden=true;$('name').onclick=()=>location.reload()})
 })()

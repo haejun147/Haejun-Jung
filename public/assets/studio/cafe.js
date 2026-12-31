@@ -21,11 +21,12 @@
     const stage=document.createElement('div')
     stage.className='cafe-seat'
     stage.innerHTML=`
-      <canvas class="cafe-scene" tabindex="-1" aria-label="Café Haejun, window seat facing the recording booth"></canvas>
-      <div class="cafe-title">Café Haejun</div>
+      <canvas class="cafe-scene" tabindex="0" aria-label="Café Haejun. Use the arrow keys to walk, Q and E to turn, and Enter to interact."></canvas>
+      <div class="cafe-title">Café Haejun<details class="cafe-weather" hidden></details></div>
       <div class="cafe-controls">
         <button type="button" class="cafe-office" aria-label="Return to Office">Office</button>
         <button type="button" class="cafe-open" aria-haspopup="dialog">Menu</button>
+        <button type="button" class="cafe-guide" hidden>Window</button>
         <button type="button" class="cafe-sound"></button>
       </div>
       <span class="cafe-serving" role="status"></span>`
@@ -34,7 +35,9 @@
     const button=stage.querySelector('.cafe-open')
     const music=stage.querySelector('.cafe-sound')
     const status=stage.querySelector('.cafe-serving')
-    let seat,timer
+    const guide=stage.querySelector('.cafe-guide')
+    const weather=stage.querySelector('.cafe-weather')
+    let seat,timer,stopWeather
     const menu=window.createCafeMenu(dialog,letter,key=>{
       selection=key
       seat?.serve(key)
@@ -45,7 +48,12 @@
     })
     const open=()=>{if(dialog.open)menu.open(selection)}
     canvas.focus({preventScroll:true})
-    canvas.onkeydown=e=>{if(e.key==='Enter'&&!e.repeat){e.preventDefault();open()}}
+    guide.onclick=()=>{seat?.navigate();canvas.focus({preventScroll:true})}
+    const menuDialog=dialog.querySelector('.cafe-menu')
+    menuDialog.addEventListener('close',()=>seat?.refresh())
+    stage.addEventListener('pointerdown',event=>{
+      if(!weather.contains(event.target))weather.open=false
+    })
     button.onclick=open
     stage.querySelector('.cafe-office').onclick=()=>dialog.close()
     music.innerHTML=sound.innerHTML
@@ -64,6 +72,7 @@
     dialog.addEventListener('close',()=>{
       playback.disconnect()
       clearTimeout(timer)
+      stopWeather?.()
       menu.destroy()
       seat?.destroy()
     },{once:true})
@@ -71,6 +80,8 @@
       if(!dialog.open)return
       seat?.destroy()
       seat=null
+      stopWeather?.()
+      guide.hidden=weather.hidden=true
       canvas.hidden=true
       stage.classList.add('flat')
       const card=document.createElement('button')
@@ -80,18 +91,23 @@
       card.onclick=open
       stage.append(card)
     }
-    Promise.all(['cafe-scene','cafe-serving','cafe-table','cafe-assets'].map(load)).then(async()=>{
+    Promise.all(['cafe-scene','cafe-serving','cafe-table','cafe-assets','cafe-window','cafe-lounge','cafe-shell'].map(load)).then(async()=>{
       if(!dialog.open)return
-      const images=await Promise.all(['room','wood'].map(async key=>{
+      const images=await Promise.all(['room','wood','office','seoul'].map(async key=>{
         const image=new Image()
         image.src=window.CAFE_ASSETS[key]
         await image.decode()
         return image
       }))
       if(!dialog.open)return
-      seat=window.cafeScene({canvas,images,selection,open,listen})
+      seat=window.cafeScene({canvas,images,selection,open,listen,guide,
+        leave:()=>dialog.close(),enabled:()=>dialog.open&&!menuDialog.open})
       canvas.addEventListener('webglcontextlost',fallback,{once:true})
+      guide.hidden=false
       canvas.classList.add('ready')
+      load('cafe-weather').then(()=>{
+        if(dialog.open&&seat)stopWeather=window.cafeWeather({element:weather,change:seat.setWeather})
+      }).catch(()=>{weather.hidden=true})
     }).catch(error=>{
       console.warn('The café is using its still view.',error)
       fallback()

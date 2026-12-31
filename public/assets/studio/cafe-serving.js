@@ -66,101 +66,247 @@ window.makeCafeServing=function(T,key){
     ring(r-3,15.84,.46,gold)
   }
   function coaster(r){
+    const penumbra=add(new T.PlaneGeometry(r*4.8,r*2.55),
+      basic(0x97837c,{map:shade,...translucent,opacity:.56}),43,.18,12)
+    penumbra.rotation.set(-tau/4,-.24,0,'YXZ')
+    penumbra.raycast=()=>{};penumbra.renderOrder=-2
     shadow(3,.3,0,r*2.95,r*2.85)
-    const oak=map(192,192,(c,w,h)=>{
-      c.fillStyle='#b77e4e';c.fillRect(0,0,w,h)
-      for(let i=0;i<200;i++){
-        c.fillStyle=i%3?'#70371923':'#ffecab30'
-        c.fillRect(random()*w-w/2,random()*h,w,random()*2)
+    const oak=map(256,256,(c,w,h)=>{
+      c.fillStyle='#875432';c.fillRect(0,0,w,h)
+      for(let i=0;i<310;i++){
+        const x=random()*w-w/2,y=random()*h,lean=(y-88)*.17
+        c.strokeStyle=i%3?'#46210b38':'#ffd69a40';c.lineWidth=.3+random()**2*2
+        c.beginPath();c.moveTo(x,y)
+        c.bezierCurveTo(x+30,y+lean,x+140,y-lean*.7,x+w,y-6);c.stroke()
       }
-      sprinkle(c,w,h,3500,'#ffecab26','#70371922')
+      sprinkle(c,w,h,11700,'#ffdeaa45','#401e0e44')
+      c.translate(w/2,h/2)
+      c.beginPath();c.arc(0,0,117,0,tau)
+      c.lineWidth=2;c.strokeStyle='#4d2a16';c.stroke()
+      c.beginPath();c.arc(0,0,115,0,tau)
+      c.lineWidth=.92;c.strokeStyle='#efbb77';c.stroke()
     })
-    lathe([[0,0],[r-2,0],[r,1],[r,4],[r-1,5],[0,5]],finish(0x986242,.65))
-    disk(r-1,5.14,finish(0xffffff,.64,0,{map:oak}))
+    lathe([[0,0],[r-3,0],[r-.7,1.1],[r,2.2],[r,3.8],[r-1,5],[r-2,5.18],[0,5]],finish(0x6c412a,.59))
+    disk(r-1.5,5.21,finish(0xffffff,.64,0,{map:oak})).rotation.z=.52
     shadow(1,5.32,0,r*2.05,r*2.05)
   }
   function handle(mat,x,y,r){
     curve([[x,y+17,0],[x+14,y+20,0],[x+22,y+14,0],[x+21,y+1,0],[x+13,y-10,0],[x+2,y-16,0],[x-7,y-15,0]],r,mat)
   }
 
-  // Thin streaks of reflected daylight, tiny crescents of water and a double glass rim.
-  function reflections(c,w,h){
-    const g=c.createLinearGradient(0,0,w,0)
-    g.addColorStop(0,'#ffffff05')
-    for(const [u,s,col] of [[.067,.01,'#fffde564'],[.119,.007,'#ffe29c79'],[.2,.039,'#ffd49244'],
-      [.302,.024,'#ffefce78'],[.43,.004,'#fffce79f'],[.62,.013,'#f6ffff75'],[.787,.015,'#edf6ff88'],
-      [.854,.038,'#dfebff47'],[.894,.005,'#ffffff93'],[.927,.009,'#fffed543']]){
-      g.addColorStop(u-s,'#daeeff08');g.addColorStop(u,col);g.addColorStop(u+s,'#d7ecff08')
-    }
-    g.addColorStop(1,'#ffffff05')
-    c.fillStyle=g;c.fillRect(0,0,w,h)
-    for(let i=0;i<730;i++){
-      const x=w*random(),y=(.11+.77*random())*h,r=.6+random()**4*3.3
-      c.beginPath();c.ellipse(x,y,r,r*1.25,0,0,tau);c.fillStyle='#22150949';c.fill()
-      c.beginPath();c.arc(x-.32*r,y-.58*r,r*.46,0,tau);c.fillStyle='#fcffffa7';c.fill()
-      c.beginPath();c.arc(x+.1*r,y+.12*r,r*.7,.5,2.6);c.strokeStyle='#fff7ce77';c.stroke()
-    }
-  }
+  // A small analytic reflection of the café windows and pendant lamp. It follows
+  // the eye around the tumbler without a transmission pass or an extra camera.
   function iced(matcha){
-    coaster(53)
-    const rim=glass(),top=matcha?125:140,base=35,r=40,h=top+17
-    const drink=map(512,384,(c,w,h)=>{
-      const g=c.createLinearGradient(0,0,0,h)
-      const tones=matcha?[[0,'#97a949'],[.09,'#49631c'],[.26,'#708830'],[.44,'#b4c86e'],[.62,'#e9e7bd'],[.97,'#fff5dc'],[1,'#d3c6a2']]:
-        [[0,'#bf7133'],[.05,'#753814'],[.25,'#4a1907'],[.56,'#1d0c07'],[.9,'#381306'],[1,'#ae4a0f']]
-      for(const [stop,col] of tones)g.addColorStop(stop,col)
-      c.fillStyle=g;c.fillRect(0,0,w,h)
-      if(matcha){
-        // Overlapping veils of tea dispersing into the milk.
-        for(let i=0;i<36;i++){
-          const x=random()*w,y=h*(.32+random()*.31),a=random()*36+9
-          const t=c.createLinearGradient(0,y-100,0,y+100)
-          t.addColorStop(0,'#4e701600');t.addColorStop(.55,'#6785162c');t.addColorStop(1,'#abc65a00')
-          c.fillStyle=t;c.beginPath()
-          c.moveTo(x-a,y-100);c.bezierCurveTo(x+a,y-20,x-a,y+75,x+12,y+106)
-          c.bezierCurveTo(x-16,y+38,x+a*2,y+5,x+a,y-100);c.fill()
+    coaster(52)
+    seed=86617
+    const top=matcha?129:143,h=top+14,base=13,r=40.65
+    function surface(tex,shade,options={}){
+      if(tex)tex.colorSpace=T.NoColorSpace
+      const m=new T.ShaderMaterial({
+        ...translucent,...options,
+        uniforms:{image:{value:tex},level:{value:top},green:{value:matcha}},
+        vertexShader:`
+          varying vec3 pos,norm;
+          varying vec2 st;
+          varying float height;
+          void main(){
+            vec4 point=vec4(position,1.);
+            vec3 n=normal;
+            #ifdef USE_INSTANCING
+              point=instanceMatrix*point;
+              n=mat3(instanceMatrix)*n;
+            #endif
+            vec4 world=modelMatrix*point;
+            pos=world.xyz;
+            norm=normalize(mat3(modelMatrix)*n);
+            st=uv;
+            height=point.y;
+            gl_Position=projectionMatrix*viewMatrix*world;
+          }`,
+        fragmentShader:`
+          uniform sampler2D image;
+          uniform float level;
+          uniform bool green;
+          varying vec3 pos,norm;
+          varying vec2 st;
+          varying float height;
+          float strip(float x,float width){return 1.-smoothstep(.0,width,abs(x));}
+          void main(){
+            vec3 n=normalize(norm),eye=normalize(cameraPosition-pos);
+            if(!gl_FrontFacing)n=-n;
+            vec3 d=reflect(-eye,n);
+            float edge=1.-clamp(dot(n,eye),0.,1.);
+            float sky=strip(d.y+.08,.69);
+            float west=strip(d.z+.24,.64)*smoothstep(.38,.84,-d.x);
+            float line=strip(d.z+.29,.048)+strip(d.z-.13,.076)+strip(d.z+.69,.03);
+            float sun=pow(max(0.,dot(d,normalize(vec3(-.6,.63,.43)))),28.);
+            float lamp=pow(max(0.,dot(d,normalize(vec3(.55,.77,.12)))),46.);
+            vec3 light=vec3(.76,.91,1.)*sky*west*(.44+line)
+              +vec3(1.,.77,.45)*sky*(strip(d.z-.45,.17)+strip(d.z+.71,.12))*.51
+              +vec3(1.,.91,.73)*(sun+lamp);
+            float spec=max(light.r,max(light.g,light.b));
+            vec3 col;
+            float alpha;
+            ${shade}
+            gl_FragColor=vec4(pow(max(col,vec3(0.)),vec3(2.2)),clamp(alpha,0.,1.));
+            #include <colorspace_fragment>
+          }`
+      })
+      m.map=tex
+      return m
+    }
+
+    // The wall of the glass gathers clusters of droplets, with occasional
+    // clear paths below the larger beads where they have run down the side.
+    const dew=map(768,448,(c,w,h)=>{
+      for(let i=0;i<75;i++){
+        const x=w*random(),y=h*(.14+random()*.74),s=12+random()*44
+        const cloud=c.createRadialGradient(x,y,0,x,y,s)
+        cloud.addColorStop(0,'#bad0dc10');cloud.addColorStop(1,'#d0ecf000')
+        c.fillStyle=cloud;c.fillRect(x-s,y-s,s*2,s*2)
+      }
+      for(let i=0;i<2600;i++){
+        const x=4+(w-8)*random(),y=(.12+random()*.78)*h,a=.44+random()**8*3.25
+        const length=a*(1+random()*.66)
+        if(a>3.2&&random()>.77){
+          c.clearRect(x-a,y-length*7,2*a,7*length)
+          c.fillStyle='#d8eff51c';c.fillRect(x-a*.3,y-length*7,1,6*length)
         }
-      }else{
-        for(let i=0;i<26;i++){
-          c.save();c.translate(random()*w,random()*h*.28);c.rotate(random()*2)
-          c.fillStyle=i%3?'#ffc87917':'#0c02005b';c.fillRect(-18,-25,36,50);c.restore()
+        c.beginPath();c.ellipse(x,y,a,length,0,0,tau);c.fillStyle='#100b079b';c.fill()
+        c.beginPath();c.arc(x-.31*a,y-.44*length,.44*a,0,tau);c.fillStyle='#fffcedcc';c.fill()
+        if(a>1){
+          c.beginPath();c.ellipse(x,y,.74*a,length*.73,0,.4,2.3)
+          c.lineWidth=.34*a;c.strokeStyle='#ffda9f99';c.stroke()
         }
       }
-      sprinkle(c,w,h,7300,'#fffff30f','#22120913')
     })
-    add(new T.CylinderGeometry(r,base,top-16,64,1,true),basic(0xffffff,{map:drink}),0,(top+16)/2)
-    disk(r,top,finish(matcha?0x91a348:0x6b2f0c,.19))
-    ring(r-.8,top,.81,finish(matcha?0xd7de99:0xcc762b,.35))
-    const skin=basic(0xffffff,{map:map(768,420,reflections),...translucent,side:T.DoubleSide})
-    add(new T.CylinderGeometry(43,37,h-8,64,1,true),skin,0,(h+8)/2).renderOrder=4
-    lathe([[33,5.4],[36,6],[37,8],[37.4,16],[35,16]],rim).renderOrder=3
-    ring(36,7,1.45,rim).renderOrder=5
-    ring(42,h,1.43,rim).renderOrder=5
-    ring(42,h+.94,.43,basic(0xfff9e9,{...translucent,opacity:.72})).renderOrder=6
-    const ice=new T.BoxGeometry(1,1,1,4,4,4)
-    const {position,normal}=ice.attributes,colors=[]
+    const skin=surface(dew,`
+      vec4 bead=texture2D(image,st);
+      float rim=pow(edge,3.);
+      float haze=.04+.11*west*sky+.3*rim;
+      vec3 reflection=light*(.43+.5*edge);
+      alpha=haze+.37*spec+bead.a;
+      col=(vec3(.39,.51,.57)*haze+reflection+bead.rgb*bead.a)/alpha;
+    `)
+    const side=add(new T.CylinderGeometry(42.6,37,h-7,88,1,true),skin,0,(h+7)/2)
+    side.rotation.y=Math.PI;side.renderOrder=5
+    const glint=surface(null,`
+      float blue=strip(d.y+.16,.64);
+      col=vec3(.32,.26,.19)+vec3(.65,.72,.78)*(.51*blue+.56*edge)+light*.78;
+      alpha=.48+.34*edge+.31*spec;
+    `)
+    ring(41.78,h,.91,glint).renderOrder=6
+    ring(41.18,h-.75,.34,glint).renderOrder=6
+    ring(35.55,6.35,1.1,glint).renderOrder=6
+    ring(36.2,12.6,.58,glint).renderOrder=6
+    lathe([[33,5.4],[35,5.5],[36.9,7],[37.24,13.3]],surface(null,`
+      float foot=height-5.;
+      float caustic=strip(foot-2.-.52*d.z,1.5)+.7*strip(foot-5.-d.x,.85);
+      vec3 tint=green ? vec3(.78,.68,.44) : vec3(.87,.36,.056);
+      col=vec3(.1,.057,.017)+caustic*tint*(.57+.38*west)+light+vec3(.3)*edge;
+      alpha=.82;
+    `)).renderOrder=4
+
+    const drink=map(512,300,(c,w,h)=>{
+      const g=c.createLinearGradient(0,0,0,h)
+      const tones=matcha?[[0,'#78893d'],[.13,'#536921'],[.33,'#899f49'],[.52,'#c5ce8c'],[.71,'#eee9bf'],[.97,'#fff5dc'],[1,'#d3c6a2']]:
+        [[0,'#6a290a'],[.042,'#391006'],[.19,'#511a06'],[.38,'#2a0801'],[.68,'#140705'],[.9,'#200804'],[.98,'#381007'],[1,'#4f1906']]
+      for(const [stop,col] of tones)g.addColorStop(stop,col)
+      c.fillStyle=g;c.fillRect(0,0,w,h)
+      for(let i=0;i<55;i++){
+        const x=random()*w,y=h*(.12+random()*.48),a=random()*27+5
+        const t=c.createLinearGradient(0,y-78,0,y+100)
+        t.addColorStop(0,'#7a831100')
+        t.addColorStop(.55,matcha?(i%3?'#63851638':'#ffffd028'):(i%3?'#ec60150c':'#11040324'))
+        t.addColorStop(1,'#abc65a00')
+        c.fillStyle=t;c.beginPath()
+        c.moveTo(x-a,y-78);c.bezierCurveTo(x+a,y-20,x-a,y+75,x+12,y+103)
+        c.bezierCurveTo(x-16,y+38,x+a*2,y+5,x+a,y-78);c.fill()
+      }
+      sprinkle(c,w,h,5400,'#fffff30d','#22120913')
+    })
+    const liquid=surface(drink,`
+      vec3 base=texture2D(image,st).rgb;
+      float bottom=strip(st.y,.083);
+      float bloom=pow(max(0.,dot(n,vec3(-.87,.0,.49))),3.);
+      float amber=green ? 0. : (.13+.86*bloom)*(.55+bottom*.38+edge*.4);
+      float depth=smoothstep(.74,1.,st.y);
+      col=base+vec3(.47,.14,.007)*(amber+edge*edge)*(.14+depth+bottom*.67);
+      if(green)col=base*(.72+.3*bloom+.08*edge);
+      alpha=1.-depth*(green?.11:.58);
+    `,{side:T.DoubleSide,depthWrite:true})
+    const body=add(new T.CylinderGeometry(r,35.26,top-base,88,1,true),liquid,0,(top+base)/2)
+    body.rotation.y=Math.PI;body.renderOrder=3
+
+    // The tint beneath the ice comes from the drink, even when seen from above.
+    disk(r-1.83,top-35,basic(matcha?0x6c8136:0x381308))
+    // Coffee at the surface clings to the glass as a broken meniscus.
+    const crema=map(384,384,(c,w,h)=>{
+      c.fillStyle=matcha?'#6e8534':'#3a1204';c.fillRect(0,0,w,h)
+      c.translate(w/2,h/2)
+      for(let i=0;i<82;i++){
+        const a=random()*tau,d=179+random()*12
+        c.beginPath();c.arc(0,0,d,a,a+random()*.8)
+        c.lineWidth=random()*3+.5;c.strokeStyle=matcha?'#dee2a255':'#c77d3047';c.stroke()
+      }
+      for(let i=0;i<1150;i++){
+        const a=random()*tau,d=189-random()**4*18-8*(.5+.5*Math.sin(a*7))
+        c.beginPath();c.arc(Math.cos(a)*d,Math.sin(a)*d,.4+random()**5*3,0,tau)
+        c.strokeStyle=matcha?'#eff2c6b7':'#ebb868ad';c.lineWidth=1.1;c.stroke()
+      }
+    })
+    disk(r+.2,top,surface(crema,`
+      col=texture2D(image,st).rgb+light*.22;
+      alpha=green?.97:.74;
+    `)).renderOrder=2
+    ring(r-.06,top+.21,.52,glint).renderOrder=4
+    // Softened corners and trapped air catch the window on small opposing facets.
+    const frost=map(192,192,(c,w,h)=>{
+      const g=c.createRadialGradient(93,89,2,93,89,125)
+      g.addColorStop(0,'#0d0d0d');g.addColorStop(.62,'#323232');g.addColorStop(1,'#d4d4d4')
+      c.fillStyle=g;c.fillRect(0,0,w,h)
+      for(let i=0;i<11;i++){
+        const x=w*random(),y=h*random()
+        c.beginPath();c.moveTo(x,y)
+        for(let j=0;j<5;j++)c.lineTo(x+9*j+random()*6,y+12*j+random()*8)
+        c.lineWidth=.6+random()*2;c.strokeStyle='#ffffff68';c.stroke()
+        for(let j=0;j<19;j++){
+          c.beginPath();c.arc(x+28*random(),y+30*random(),.8+random()**4*4,0,tau)
+          c.strokeStyle='#ffffff99';c.lineWidth=1.3;c.stroke()
+        }
+      }
+    })
+    const ice=new T.BoxGeometry(1,1,1,8,8,8)
+    const {position,normal}=ice.attributes
     for(let i=0;i<position.count;i++){
       const p=new T.Vector3().fromBufferAttribute(position,i)
-      for(const axis of ['x','y','z'])if(Math.abs(p[axis])===.25)p[axis]*=1.56
-      const edge=p.clone().clampScalar(-.36,.36),n=p.sub(edge).normalize()
-      edge.addScaledVector(n,.14)
-      position.setXYZ(i,edge.x,edge.y,edge.z);normal.setXYZ(i,n.x,n.y,n.z)
-      const clarity=.42*(edge.y+.5)+.29*Math.max(0,n.y)+.15*random()
-      colors.push(.34+.62*clarity,.19+.76*clarity,.12+.82*clarity)
+      const core=p.clone().clampScalar(-.32,.32),n=p.sub(core).normalize()
+      const wave=.023*Math.sin(core.x*20+core.y*12)*Math.cos(core.z*13)
+      core.addScaledVector(n,.18+wave)
+      position.setXYZ(i,core.x,core.y,core.z)
+      normal.setXYZ(i,n.x+.17*Math.sin(17*core.z),n.y+wave*7,n.z+.13*Math.sin(21*core.y))
     }
-    ice.setAttribute('color',new T.Float32BufferAttribute(colors,3))
-    const cubes=new T.InstancedMesh(ice,finish(0xf6fbff,.13,.04,{transparent:true,opacity:.53,vertexColors:true}),8)
-    const form=new T.Object3D()
-    for(let i=0;i<8;i++){
-      const a=i*tau/7,r=i===7?0:25
-      form.position.set(r*Math.sin(a),top+random()*4,r*Math.cos(a))
-      form.rotation.set(random()-.5,a+random()*.5,random()-.5)
-      form.scale.set(18+random()*3,17+random()*3,19+random()*3)
+    const crystal=surface(frost,`
+      float bubbles=texture2D(image,st).r;
+      float wet=smoothstep(-5.,6.,height-level);
+      vec3 tint=green ? vec3(.33,.43,.11) : vec3(.46,.17,.023);
+      vec3 inner=mix(tint,vec3(.52,.38,.26),wet);
+      float glimmer=strip(d.y+.29,.11)+strip(d.y-.57,.12);
+      float cool=strip(d.z+.03,.3)*.41+strip(d.y-.4,.63)*.22;
+      col=inner*.52+vec3(.93,.95,1.)*(cool*.69+glimmer*.41+edge*.33+bubbles*.38)+light*.84;
+      alpha=.36+.26*edge+.25*spec+.13*bubbles;
+    `,{depthWrite:true})
+    const cubes=new T.InstancedMesh(ice,crystal,15),form=new T.Object3D()
+    for(let i=0;i<15;i++){
+      const low=i<7,a=i*tau/7+(low?.5:0)+random()*.15,radius=i===14?1:22+random()*4
+      form.position.set(radius*Math.sin(a),top-(low?20:4)+random()*7-3,radius*Math.cos(a))
+      form.rotation.set(random()*1.38-.69,a+random()*.7,random()-.5)
+      form.scale.set(18+random()*4,16+random()*5,17+random()*4)
       form.updateMatrix();cubes.setMatrixAt(i,form.matrix)
     }
-    cubes.renderOrder=2;table.add(cubes)
-    const straw=lathe([[2.85,-7],[2.85,46],[2,46],[2,37],[0,37]],finish(matcha?0xe2ccaa:0x2c241d,.53))
-    straw.position.set(16,top,-24);straw.rotation.z=-.31
+    cubes.renderOrder=1;table.add(cubes)
+    const straw=lathe([[2.68,-38],[2.68,46],[2.23,46],[2.23,33],[0,33]],finish(matcha?0xe2ccaa:0x201d1b,.32))
+    straw.position.set(13,top,-24);straw.rotation.z=-.31
   }
   function latte(){
     saucer(76)

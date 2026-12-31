@@ -1,4 +1,4 @@
-// Camera input for the exhibition. No animation loop runs while the room is still.
+// Shared walking controls. No animation loop runs while the room is still.
 window.museumVisitor=function({canvas,camera,render,canStand,hit,inspect,enabled,door,leave}){
   const pos=camera.position,rot=camera.rotation
   const keys=new Set(),pointers=new Map(),controller=new AbortController()
@@ -65,7 +65,7 @@ window.museumVisitor=function({canvas,camera,render,canStand,hit,inspect,enabled
     rot.set(pitch,yaw,0,'YXZ')
     dirty=true
   }
-  function goTo({x,z,yaw=rot.y,pitch=rot.x},immediate=false){
+  function goTo({x,z,yaw=rot.y,pitch=rot.x,via},immediate=false){
     if(controller.signal.aborted||!canStand(x,z))return
     stop()
     if(immediate||reduce.matches){
@@ -74,15 +74,17 @@ window.museumVisitor=function({canvas,camera,render,canStand,hit,inspect,enabled
       return
     }
     const dx=x-pos.x,dz=z-pos.z,angle=yaw-rot.y
-    // Bend the route between galleries through the middle of the arch.
-    const crossing=pos.z*z<0,from=pos.x,bend=crossing?from+x:0
+    // Default to the gallery arch. A room may supply its own control point.
+    const crossing=pos.z*z<0,from=pos.x,startZ=pos.z
+    const bend=via?from+x-2*via.x:crossing?from+x:0
     const atX=t=>from+dx*t-bend*t*(1-t)
+    const atZ=t=>startZ+dz*t-(via?startZ+z-2*via.z:0)*t*(1-t)
     const steps=Math.ceil((Math.hypot(dx,dz)+Math.abs(bend))/.035)
     let fade=false
     for(let i=1;i<steps;i++){
-      if(!canStand(atX(i/steps),pos.z+dz*i/steps)){fade=true;break}
+      if(!canStand(atX(i/steps),atZ(i/steps))){fade=true;break}
     }
-    tour={atX,z:pos.z,yaw:rot.y,pitch:rot.x,dz,duration:fade?390:crossing?1390:810,
+    tour={atX,atZ,yaw:rot.y,pitch:rot.x,duration:fade?390:crossing?1390:810,
       dyaw:Math.atan2(Math.sin(angle),Math.cos(angle)),dpitch:pitch-rot.x,
       start:performance.now(),fade,opacity:canvas.style.opacity}
     schedule()
@@ -101,7 +103,7 @@ window.museumVisitor=function({canvas,camera,render,canStand,hit,inspect,enabled
         fraction=p<.5?0:1
         canvas.style.opacity=p===1?t.opacity:String(Math.abs(2*p-1))
       }
-      place(t.atX(fraction),t.z+t.dz*fraction,t.yaw+t.dyaw*fraction,t.pitch+t.dpitch*fraction)
+      place(t.atX(fraction),t.atZ(fraction),t.yaw+t.dyaw*fraction,t.pitch+t.dpitch*fraction)
       if(p===1)tour=null
     }else if(keys.size){
       const held=(a,b)=>Number(keys.has(a)||keys.has(b))

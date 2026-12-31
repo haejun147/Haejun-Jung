@@ -1,26 +1,32 @@
-// Seated view. The counter and recording booth are a photographic backdrop.
-// The table, paper, ceramic, glass and each serving are independent 3D objects.
-window.cafeScene=function({canvas,images:[room,wood],selection,open,listen}){
-  const T=window.THREE,clamp=T.MathUtils.clamp
+// A fixed table in a walkable room. The original counter and recording booth
+// form the front elevation, with a wraparound view of Seoul to its left.
+window.cafeScene=function({canvas,images:[room,grain,office,sky],selection,open,listen,leave,enabled,guide}){
+  const T=window.THREE,{clamp,smoothstep}=T.MathUtils
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'low-power'})
-  const scene=new T.Scene(),camera=new T.PerspectiveCamera(43,1,.02,16)
-  const material=new T.Texture(room)
-  material.colorSpace=T.SRGBColorSpace
-  material.needsUpdate=true
-  const interior=new T.Mesh(new T.PlaneGeometry(),new T.MeshBasicMaterial({map:material}))
-  const reflection=material.clone()
+  const scene=new T.Scene(),camera=new T.PerspectiveCamera(48,1,.018,16)
+  const reflection=new T.Texture(room)
+  reflection.colorSpace=T.SRGBColorSpace
   reflection.mapping=T.EquirectangularReflectionMapping
+  reflection.needsUpdate=true
   scene.environment=reflection
   const sun=new T.DirectionalLight(0xffd5a0,1.85)
   sun.position.set(-4,4,2)
-  scene.add(interior,new T.HemisphereLight(0xffeed9,0xc79b7b,1.51),sun)
-  const {menu,vase}=window.makeCafeTable(T,scene,wood)
+  scene.add(new T.HemisphereLight(0xffeed9,0xc79b7b,1.51),sun)
+
+  const exterior=window.cafeWindow(T,sky)
+  window.makeCafeShell({T,scene,room,grain,glass:exterior.glass})
+  const lounge=window.makeCafeLounge({T,scene,grain,room,office})
+  const {menu,vase}=window.makeCafeTable(T,scene,grain)
+  menu.userData.cafe='menu'
   const ray=new T.Raycaster(),pointer=new T.Vector2()
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
-  const controls=new AbortController(),signal=controls.signal
-  const on=(name,handler,opts)=>canvas.addEventListener(name,handler,{...opts,signal})
-  let portrait,w,h,frame=0,drag=null,dish,front=0,pan,tilt=0,zoom=0,wanted=0
-  const origin=new T.Vector3(),base=menu.rotation.y
+  const pane=new T.Frustum(),matrix=new T.Matrix4(),panes=[]
+  scene.traverse(o=>{
+    if(o.isMesh&&o.material===exterior.glass)panes.push(new T.Box3().setFromObject(o))
+  })
+  let dish,entry,w,h,dead=false,falling=false,weatherTimer,standing=false
+  const windowSeat={x:-1.63,z:-.68,yaw:1.02,pitch:-.045}
+  const aisle={x:-1.18,z:1.4}
   function release(root){
     const owned=new Set()
     root.traverse(o=>{
@@ -42,106 +48,110 @@ window.cafeScene=function({canvas,images:[room,wood],selection,open,listen}){
     scene.add(next)
     dish=next
     dish.position.set(.113,0,.04)
+    dish.userData.cafe='menu'
     if(w)render()
   }
   serve(selection)
+  function canStand(x,z){
+    return x> -2.44&&x<3.24&&z> -3.14&&z<3.0&&x*x+z*z>.67*.67&&lounge.canStand(x,z)
+  }
+
   function render(){
-    const ratio=w/h,lean=pan*(portrait ? .17 : .29)
-    const dist=(portrait ? .83 : .765)-zoom*(portrait ? .055 : .13)
-    const high=portrait ? .329 : .315
-    const fov=portrait ? clamp(2*Math.atan(.287/(dist*ratio))*180/Math.PI,52,84) : 43
-    camera.aspect=ratio
-    camera.fov=fov
-    camera.updateProjectionMatrix()
-    camera.position.set(-Math.sin(lean)*dist,high+tilt*.06,Math.cos(lean)*dist)
-    const pitch=portrait ? Math.atan(.59*Math.tan(fov*Math.PI/360))-Math.atan(high/dist) : -.146-zoom*.084
-    camera.rotation.set(pitch-tilt*.081,-lean,0,'YXZ')
-    // Keep the skyline level as the visitor looks across the table.
-    const height=2*4.4*Math.tan(fov*Math.PI/360),width=ratio*height
-    const scale=Math.max(height/room.height,width/room.width)*(1.043+zoom*.13)
-    const bw=room.width*scale,bh=room.height*scale
-    interior.scale.set(bw,bh,1)
-    interior.quaternion.copy(camera.quaternion)
-    origin.set(-pan*(bw-width)*.5,tilt*(bh-height)*.5,-4.4)
-    interior.position.copy(origin.applyQuaternion(camera.quaternion)).add(camera.position)
-    menu.rotation.y=base+front*.075
+    clearTimeout(weatherTimer)
+    if(dead||!w||!h)return
+    const {x,z}=camera.position,distance=Math.hypot(x,z)
+    // Stand up from the low seat as the visitor moves into the aisle.
+    camera.position.y=.319+.495*smoothstep(distance,.86,1.64)
+    const away=Math.hypot(x-entry.x,z-entry.z)>.43||
+      Math.cos(camera.rotation.y-entry.yaw)<.56||Math.abs(camera.rotation.x-entry.pitch)>.55
+    if(standing!==away){standing=away;guide.textContent=away?'Table':'Window'}
+    exterior.tick(reduced.matches?0:performance.now())
     renderer.render(scene,camera)
+    if(!falling||reduced.matches||document.hidden||!enabled())return
+    pane.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+    if(panes.some(box=>pane.intersectsBox(box)))weatherTimer=setTimeout(animateWeather,58)
+  }
+  function animateWeather(){
+    if(!document.hidden&&enabled())render()
+  }
+  function setWeather(data){
+    falling=exterior.set(data)
+    animateWeather()
   }
   function resize(){
     w=canvas.clientWidth;h=canvas.clientHeight
     if(!w||!h)return
-    const narrow=w/h<.84
-    if(narrow!==portrait)pan=narrow?-.68:0
-    portrait=narrow
-    vase.visible=w/h>1.23
-    const d=Math.min(devicePixelRatio,2,Math.sqrt(2450000/(w*h)))
+    const ratio=w/h,portrait=ratio<.84
+    const fov=clamp(2*Math.atan(.27/(.82*ratio))*180/Math.PI,48,80)
+    const f=fov*Math.PI/360
+    const yaw=portrait ? .555 : clamp(.665-Math.atan(.68*ratio*Math.tan(f)),.158,.42)
+    entry={x:Math.sin(yaw)*.785,z:Math.cos(yaw)*.785,yaw,
+      pitch:portrait ? -.082 : -.095}
+    windowSeat.yaw=portrait ? .802 : 1.02
+    camera.aspect=ratio
+    camera.fov=fov
+    camera.updateProjectionMatrix()
+    if(!standing){
+      camera.position.set(entry.x,.319,entry.z)
+      camera.rotation.set(entry.pitch,entry.yaw,0,'YXZ')
+    }
+    vase.visible=ratio>1.19
+    const d=Math.min(devicePixelRatio,2,Math.sqrt(2100000/(w*h)))
     renderer.setSize(Math.round(w*d),Math.round(h*d),false)
     render()
   }
-  function schedule(){
-    if(!frame&&!signal.aborted)frame=requestAnimationFrame(()=>{
-      frame=0
-      front+=(wanted-front)*.23
-      if(Math.abs(front-wanted)<.01)front=wanted
-      render()
-      if(front!==wanted)schedule()
-    })
-  }
-  function pick(e){
+  function hit(x,y){
     const rect=canvas.getBoundingClientRect()
-    pointer.set(2*(e.clientX-rect.left)/w-1,1-2*(e.clientY-rect.top)/h)
+    pointer.set(2*(x-rect.left)/w-1,1-2*(y-rect.top)/h)
     ray.setFromCamera(pointer,camera)
-    const hit=ray.intersectObjects([menu,dish,interior],true)[0]
-    if(!hit)return
-    if(hit.object!==interior)return open
-    const {x,y}=hit.uv
-    if(x>.7&&x<.965&&y>.375&&y<.80)return listen
-    if(x>.345&&x<.64&&y>.33&&y<.68)return open
+    const near=ray.intersectObjects(scene.children,true)[0]
+    if(!near)return
+    let obj=near.object
+    while(obj&&!obj.userData.cafe)obj=obj.parent
+    let key=obj?.userData.cafe
+    if(key==='office')return {study:true}
+    if(key==='floor')return {floor:near.point}
+    if(key==='counter'){
+      const {x:u,y:v}=near.uv
+      if(u>.59&&v>.14&&v<.84)key='music'
+      else if(u>.136&&u<.51&&v<.58)key='menu'
+      else return
+    }
+    if(key)return {photo:key}
   }
-  function hover(action){
-    canvas.style.cursor=action?'pointer':'grab'
-    const next=action===open&&!reduced.matches?1:0
-    if(wanted!==next){wanted=next;schedule()}
+  function showWindow(){
+    if(camera.position.x< -1.12)visitor.goTo(windowSeat)
+    else visitor.goTo({...windowSeat,via:aisle})
   }
-  on('pointerdown',e=>{
-    if(e.button!==0||!e.isPrimary)return
-    canvas.setPointerCapture(e.pointerId)
-    drag={id:e.pointerId,x:e.clientX,y:e.clientY,pan,tilt,moved:false}
-  })
-  on('pointermove',e=>{
-    if(!drag){if(e.pointerType==='mouse')hover(pick(e));return}
-    if(e.pointerId!==drag.id)return
-    const dx=e.clientX-drag.x,dy=e.clientY-drag.y
-    if(!drag.moved&&Math.hypot(dx,dy)<6)return
-    drag.moved=true;wanted=0;canvas.style.cursor='grabbing'
-    pan=clamp(drag.pan-dx/(w*(portrait ? .74 : .41)),-1,1)
-    tilt=clamp(drag.tilt-dy/h*2,-1,1)
-    schedule()
-  })
-  on('pointerup',e=>{
-    if(!drag||e.pointerId!==drag.id)return
-    const action=drag.moved?null:pick(e)
-    drag=null;hover();action?.()
-  })
-  on('pointerleave',()=>{if(!drag)hover()})
-  on('lostpointercapture',()=>{drag=null;hover()})
-  on('wheel',e=>{
-    if(e.ctrlKey)return
-    e.preventDefault()
-    zoom=clamp(zoom-e.deltaY*.002,0,1)
-    pan=clamp(pan+e.deltaX*.003,-1,1)
-    schedule()
-  },{passive:false})
+  function showTable(){
+    if(camera.position.x< -.65)visitor.goTo({...entry,via:aisle})
+    else visitor.goTo(entry)
+  }
+  function inspect(key){
+    if(key==='window')showWindow()
+    if(key==='menu')open()
+    if(key==='music')listen()
+  }
+  const visitor=window.museumVisitor({canvas,camera,render,canStand,hit,inspect,enabled,door:lounge.door,leave})
   const observer=new ResizeObserver(resize)
   observer.observe(canvas)
   resize()
+  document.addEventListener('visibilitychange',animateWeather)
+  reduced.addEventListener('change',animateWeather)
   return {
-    serve,
+    setWeather,refresh:animateWeather,
+    navigate(){if(standing)showTable();else showWindow()},
+    serve(key){serve(key);if(standing)showTable()},
     destroy(){
-      controls.abort()
-      cancelAnimationFrame(frame)
+      if(dead)return
+      dead=true
+      visitor.destroy()
+      clearTimeout(weatherTimer)
+      document.removeEventListener('visibilitychange',animateWeather)
+      reduced.removeEventListener('change',animateWeather)
       observer.disconnect()
       release(scene)
+      exterior.dispose()
       reflection.dispose()
       renderer.dispose()
       renderer.forceContextLoss()

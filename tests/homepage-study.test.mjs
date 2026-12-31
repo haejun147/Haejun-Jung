@@ -12,9 +12,10 @@ const studio = '/assets/studio/';
 test('study is the canonical homepage with CV available only on demand', () => {
   assert.ok(html.includes('rel="canonical" href="https://www.haejunjung.com/"'));
   assert.ok(html.includes('id="world"'));
-  assert.match(html, /<button id="reset">Home<\/button>/);
+  assert.doesNotMatch(html, /id="reset"|data-view="globe"/);
+  assert.ok(read(studio + 'props.js').includes("prop('globe'"));
   assert.doesNotMatch(html, /href="\/cv|\.pdf|noindex/i);
-  for (const view of ['about', 'cv', 'library', 'gallery', 'globe']) {
+  for (const view of ['about', 'cv', 'library', 'gallery']) {
     assert.ok(html.includes('data-view="' + view + '"'), view);
   }
 });
@@ -72,9 +73,14 @@ test('café artwork is deferred and the invitation remains in the menu', () => {
   const window = {};
   vm.runInNewContext(read(studio + 'cafe-assets.js'), { window });
   for (const file of Object.values(window.CAFE_ASSETS)) checkFile(file);
-  assert.doesNotMatch(html, /src="[^"]*cafe-(?:assets|table|serving|scene)\.js"/);
+  assert.doesNotMatch(html, /src="[^"]*cafe-(?:assets|table|serving|scene|weather|window|shell|lounge)\.js"/);
+  assert.equal(window.CAFE_ASSETS.seoul, studio + 'seoul.webp');
+  assert.equal(window.CAFE_ASSETS.office, studio + 'arrival-mobile.jpg');
   for (const script of ['cafe-menu', 'cafe']) assert.ok(html.includes(studio + script + '.js'));
-  for (const script of ['assets', 'table', 'serving', 'scene']) checkFile(studio + 'cafe-' + script + '.js');
+  for (const script of ['assets', 'table', 'serving', 'scene', 'lounge', 'shell', 'weather', 'window']) {
+    checkFile(studio + 'cafe-' + script + '.js');
+    assert.ok(read(studio + 'cafe.js').includes("'cafe-" + script + "'"));
+  }
   const pages = read(studio + 'pages.js');
   assert.match(pages, /href="mailto:hgu\.haejun@gmail\.com\?/);
   assert.match(pages, /href="https:\/\/www\.linkedin\.com\/in\//);
