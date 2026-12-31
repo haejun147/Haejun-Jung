@@ -1,4 +1,4 @@
-window.museumUI=function(dialog,photos,images,{visit,showRoom,stop}){
+window.museumUI=function(dialog,photos,images,{study,visit,showRoom,stop}){
   const controls=document.createElement('div')
   controls.className='museum-controls'
   controls.innerHTML=`
@@ -9,6 +9,7 @@ window.museumUI=function(dialog,photos,images,{visit,showRoom,stop}){
         <path d="M0 0h4v4H0zM7 0h4v4H7zM14 0h4v4h-4zM0 7h4v4H0zM7 7h4v4H7zM14 7h4v4h-4zM0 14h4v4H0zM7 14h4v4H7zM14 14h4v4h-4z"/>
       </svg>
     </button>`
+  controls.prepend(study)
   dialog.append(controls)
   const rooms=controls.querySelectorAll('.museum-room')
   rooms.forEach((button,i)=>button.onclick=()=>showRoom(i+1))

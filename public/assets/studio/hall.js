@@ -1,5 +1,5 @@
 // Two galleries in metres. The arch is an opening in the masonry, not a portal.
-window.buildHall=function(T,scene,atlas,prints){
+window.buildHall=function(T,scene,atlas,prints,studyImage){
  const PI=Math.PI,H=4.55,R=1.74,spring=2.10,D=10.8,L=D/2
  const stops=[],cube=new T.BoxGeometry(),plane=new T.PlaneGeometry()
  function add(p,geo,mat,x=0,y=0,z=0){
@@ -193,7 +193,7 @@ window.buildHall=function(T,scene,atlas,prints){
  }
  const back=wall(0,D,PI,D,[[-3.54,6],[3.54,7]],false,false,true)
  wall(0,-D,0,D,[[-3.55,2,1.18],[0,18,1.45],[3.55,19,1.1]],true)
- // One lettering plate for the travertine arch and the wall facing it.
+ // The title stays on the arch. The wall opposite leads back to the study.
  const title=paint(1536,240,(c,w,h)=>{
    const credit='Photographs by Haejun'
    c.font='156px Baskerville, Georgia, serif'
@@ -209,7 +209,18 @@ window.buildHall=function(T,scene,atlas,prints){
  })
  const lettering=basic(0xffffff,title,{transparent:true,depthWrite:false})
  sheet(scene,0,4.115,.287,3.2,.5,lettering)
- sheet(back,0,1.74,.005,3.84,.6,lettering)
+ const portal=group(back,0,0,.016)
+ portal.name='Office entrance'
+ portal.userData.study=true
+ const door=window.walnutDoor({T,portal,texture:paint,wood:oak,brass,viewImage:studyImage,width:1.08,h:2.45,ajar:.2})
+ const reveal=sheet(back,0,1.23,.004,1.42,3,shadeBehind(1.18,2.5))
+ reveal.raycast=()=>{}
+ const legend=paint(512,160,(c,w,h)=>{
+   c.font='116px Baskerville, Georgia, serif'
+   c.textAlign='center';c.fillStyle='#34251a'
+   c.fillText('Office',w/2,h*.73)
+ })
+ sheet(portal,0,2.86,.002,1.04,.325,basic(0xffffff,legend,{transparent:true,depthWrite:false}))
  // Stone soffit with a pair of fine brass rebates lining the arch.
  const soffit=add(scene,new T.CylinderGeometry(R,R,.56,100,1,true,-PI/2,PI),archInside,0,spring)
  soffit.rotation.x=-PI/2;archInside.side=T.DoubleSide
@@ -289,6 +300,8 @@ window.buildHall=function(T,scene,atlas,prints){
  }))
  function canStand(x,z){
    if(Math.abs(x)>L-.35||Math.abs(z)>D-.35||(Math.abs(z)<.65&&Math.abs(x)>R-.32))return false
+   // Reserve the swing and enough clearance for the visitor's near plane.
+   if(Math.abs(x)<.84&&z>D-1.41)return false
    for(const ob of obstacles){
      const u=x-ob.x,v=z-ob.z
      if(Math.abs(u*ob.c-v*ob.s)<ob.a&&Math.abs(u*ob.s+v*ob.c)<ob.b)return false
@@ -306,5 +319,5 @@ window.buildHall=function(T,scene,atlas,prints){
    }
    return null
  }
- return {floor,canStand,view,targets}
+ return {floor,canStand,view,targets,door}
 }

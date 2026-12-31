@@ -47,6 +47,7 @@ test('study and gallery texture maps cover all 19 prints and use local images', 
   const window = {};
   for (const file of ['textures.js', 'stones.js']) vm.runInNewContext(read(studio + file), { window });
   const textures = { ...window.TEXTURES, ...window.HALL_ASSETS };
+  assert.equal(window.HALL_ASSETS.study, studio + 'arrival-mobile.jpg');
   for (const key of ['wall', 'earth', 'screen', 'brick', 'grain', 'jazz', 'foyer', 'atlas']) assert.ok(textures[key], key);
   for (const file of Object.values(textures)) {
     assert.match(file, /^\/assets\//);

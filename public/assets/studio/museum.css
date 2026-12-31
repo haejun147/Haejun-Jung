@@ -37,11 +37,16 @@
 .is-museum .museum-controls button{
   min-height:46px;pointer-events:auto;text-shadow:0 1px 6px #160f08;
 }
-.is-museum .museum-room{
+.s-gallery .museum-study,.is-museum .museum-room{
   position:relative;opacity:.74;transition:opacity .2s;
+  min-width:44px;min-height:46px;white-space:nowrap;
   font:400 clamp(20px,1.7vw,30px)/1.2 var(--display-font);letter-spacing:-.025em;
 }
-.is-museum .museum-room[aria-pressed=true],.is-museum .museum-room:hover{opacity:1}
+.s-gallery .museum-study:hover,.is-museum .museum-room[aria-pressed=true],.is-museum .museum-room:hover{opacity:1}
+@media(max-width:390px){
+  .is-museum .museum-controls{gap:4vw}
+  .is-museum .museum-controls :is(.museum-study,.museum-room){font-size:clamp(17px,5.1vw,20px)}
+}
 .is-museum .museum-room[aria-pressed=true]::after{
   position:absolute;content:"";inset:calc(50% + .72em) 0 auto;
   height:1px;background:currentColor;

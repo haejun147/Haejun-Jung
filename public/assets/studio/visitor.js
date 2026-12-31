@@ -1,5 +1,5 @@
 // Camera input for the exhibition. No animation loop runs while the room is still.
-window.museumVisitor=function({canvas,camera,render,canStand,hit,inspect,enabled}){
+window.museumVisitor=function({canvas,camera,render,canStand,hit,inspect,enabled,door,leave}){
   const pos=camera.position,rot=camera.rotation
   const keys=new Set(),pointers=new Map(),controller=new AbortController()
   const reduce=matchMedia('(prefers-reduced-motion: reduce)')
@@ -8,6 +8,7 @@ window.museumVisitor=function({canvas,camera,render,canStand,hit,inspect,enabled
   canvas.style.touchAction='none'
   canvas.style.cursor='grab'
   let frame=0,last=0,goal=null,tour=null,hover=null,dragged=false,dirty=false
+  let leaving=0
 
   function on(node,name,handler,options={}){
     node.addEventListener(name,handler,{...options,signal:controller.signal})
@@ -21,6 +22,7 @@ window.museumVisitor=function({canvas,camera,render,canStand,hit,inspect,enabled
   function interrupt(){
     if(tour?.fade)canvas.style.opacity=tour.opacity
     goal=tour=hover=null
+    door.aim(0)
     canvas.style.cursor='grab'
   }
   function stop(){
@@ -29,7 +31,8 @@ window.museumVisitor=function({canvas,camera,render,canStand,hit,inspect,enabled
     for(const id of pointers.keys())if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id)
     pointers.clear()
     cancelAnimationFrame(frame)
-    frame=last=0
+    frame=last=leaving=0
+    if(door.reset()&&!controller.signal.aborted)render()
   }
   function destroy(){
     controller.abort()
@@ -87,6 +90,7 @@ window.museumVisitor=function({canvas,camera,render,canStand,hit,inspect,enabled
   function tick(now){
     frame=0
     if(!enabled()||document.hidden){stop();return}
+    if(leaving&&now>=leaving){leave();return}
     const dt=clamp((now-last)/1000,0,.05)
     last=now
     if(tour){
@@ -114,24 +118,43 @@ window.museumVisitor=function({canvas,camera,render,canStand,hit,inspect,enabled
       const step=Math.min(dt*3.25,d*(1-Math.exp(-7*dt)))
       if(d<.035||!move(dx/d*step,dz/d*step))goal=null
     }
-    if(dirty){dirty=false;render()}
     if(hover&&!tour&&!pointers.size&&!goal&&!keys.size){
-      canvas.style.cursor=hit(hover.x,hover.y)?.photo!=null?'pointer':'grab'
+      if(dirty)camera.updateMatrixWorld()
+      const target=hit(hover.x,hover.y)
+      canvas.style.cursor=target?.study||target?.photo!=null?'pointer':'grab'
+      door.aim(target?.study ? .7 : 0)
       hover=null
     }
-    if(tour||keys.size||goal)schedule()
+    const swinging=door.update(dt)
+    if(dirty||swinging){dirty=false;render()}
+    if(tour||keys.size||goal||swinging||leaving)schedule()
     else last=0
   }
 
+  function activate(target){
+    if(target?.study){
+      if(reduce.matches)return leave()
+      interrupt()
+      keys.clear()
+      door.aim(1.9)
+      leaving=performance.now()+320
+      schedule()
+    }else if(target?.photo!=null)inspect(target.photo)
+  }
+  on(canvas,'keydown',e=>{
+    if(e.key!=='Enter'||!enabled()||e.repeat||leaving||pointers.size)return
+    e.preventDefault()
+    activate(hit(innerWidth/2,innerHeight/2))
+  })
   on(canvas,'pointerdown',e=>{
-    if(!enabled()||e.button===1)return
+    if(!enabled()||leaving||e.button===1)return
     interrupt()
     canvas.setPointerCapture(e.pointerId)
     pointers.set(e.pointerId,{x:e.clientX,y:e.clientY})
     dragged=pointers.size>1||e.button!==0
   })
   on(canvas,'pointermove',e=>{
-    if(!enabled())return
+    if(!enabled()||leaving)return
     const point=pointers.get(e.pointerId)
     if(!point){
       if(e.pointerType==='mouse'){hover={x:e.clientX,y:e.clientY};schedule()}
@@ -155,27 +178,32 @@ window.museumVisitor=function({canvas,camera,render,canStand,hit,inspect,enabled
     canvas.style.cursor='grab'
     if(!enabled()||dragged)return
     const target=hit(e.clientX,e.clientY)
-    if(target?.photo!=null){stop();inspect(target.photo)}
-    else if(target?.floor){
+    if(target?.floor){
       keys.clear()
       goal={x:target.floor.x,z:target.floor.z}
       schedule()
-    }
+    }else activate(target)
   })
-  on(canvas,'pointerleave',()=>{hover=null;if(!pointers.size)canvas.style.cursor='grab'})
+  on(canvas,'pointerleave',()=>{
+    if(leaving)return
+    hover=null
+    if(!pointers.size)canvas.style.cursor='grab'
+    door.aim(0)
+    schedule()
+  })
   for(const name of ['lostpointercapture','pointercancel']){
     on(canvas,name,e=>{if(pointers.has(e.pointerId))stop()})
   }
   on(canvas,'contextmenu',e=>e.preventDefault())
   on(canvas,'wheel',e=>{
-    if(!enabled()||e.ctrlKey)return
+    if(!enabled()||leaving||e.ctrlKey)return
     e.preventDefault();interrupt()
     const k=e.deltaMode===1 ? .04 : e.deltaMode===2 ? .35 : .003
     walk(clamp(k*e.deltaX,-.48,.48),clamp(-k*e.deltaY,-.48,.48))
     schedule()
   },{passive:false})
   on(window,'keydown',e=>{
-    if(!enabled()||e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey||
+    if(!enabled()||leaving||e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey||
         e.target.isContentEditable||e.target.matches?.('textarea,input,select'))return
     if(!/^(Key[WASDQE]|Arrow(Left|Right|Up|Down))$/.test(e.code))return
     e.preventDefault()

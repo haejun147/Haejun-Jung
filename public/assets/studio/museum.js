@@ -19,6 +19,12 @@
  }
  window.mountMuseum=async function(dialog,photos,initial,fallback){
    const body=dialog.querySelector('.s-body')
+   const study=document.createElement('button')
+   study.className='museum-study'
+   study.type='button'
+   study.textContent='Office'
+   study.setAttribute('aria-label','Return to Office')
+   study.onclick=()=>dialog.close()
    const canvas=document.createElement('canvas')
    canvas.className='museum-world'
    canvas.setAttribute('aria-label','Photography galleries')
@@ -50,6 +56,7 @@
      destroy()
      body.classList.remove('museum-entry')
      dialog.classList.remove('is-museum')
+     dialog.querySelector('.s-top').prepend(study)
      fallback()
    }
    try{
@@ -57,7 +64,9 @@
      if(!T||!window.WebGLRenderingContext)return flat()
      const assets=await galleryAssets()
      const paths=photos.map((_,i)=>assets['p'+(i+1)])
-     const [atlas,...images]=await Promise.all([assets.atlas,...paths].map(decode))
+     const [atlas,studyImage,...images]=await Promise.all([
+       decode(assets.atlas),decode(assets.study).catch(()=>null),...paths.map(decode)
+     ])
      if(!dialog.open)return
      renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'})
      canvas.addEventListener('webglcontextlost',flat,{signal:controller.signal})
@@ -71,7 +80,7 @@
        map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;map.needsUpdate=true
        return map
      })
-     hall=window.buildHall(T,scene,atlas,prints)
+     hall=window.buildHall(T,scene,atlas,prints,studyImage)
      const ray=new T.Raycaster(),mouse=new T.Vector2()
      function hit(x,y){
        const bounds=canvas.getBoundingClientRect()
@@ -81,7 +90,10 @@
        if(!near)return null
        if(near.object===hall.floor.mesh)return {floor:near.point}
        let obj=near.object.userData.instances?.[near.instanceId]||near.object
-       while(obj&&obj.userData.photo==null)obj=obj.parent
+       while(obj&&obj.userData.photo==null){
+         if(obj.userData.study)return {study:true}
+         obj=obj.parent
+       }
        return obj?{photo:obj.userData.photo}:null
      }
      let current=0
@@ -112,15 +124,9 @@
        canvas.focus({preventScroll:true})
      }
      resize()
-     ui=window.museumUI(dialog,photos,paths,{visit,showRoom:n=>visitor.goTo(entrance(n)),stop:()=>visitor.stop()})
-     visitor=window.museumVisitor({canvas,camera,render,hit,canStand:hall.canStand,inspect:ui.inspect,enabled:ui.enabled})
-     canvas.addEventListener('keydown',e=>{
-       if(e.key!=='Enter'||!ui.enabled()||e.repeat)return
-       // The viewer focuses its close button. Do not forward this same keystroke.
-       e.preventDefault()
-       const target=hit(innerWidth/2,innerHeight/2)
-       if(target?.photo!=null)ui.inspect(target.photo)
-     },{signal:controller.signal})
+     ui=window.museumUI(dialog,photos,paths,{study,visit,showRoom:n=>visitor.goTo(entrance(n)),stop:()=>visitor.stop()})
+     visitor=window.museumVisitor({canvas,camera,render,hit,canStand:hall.canStand,inspect:ui.inspect,
+       enabled:ui.enabled,door:hall.door,leave:()=>dialog.close()})
      if(Number.isInteger(initial)&&photos[initial])visit(initial,true)
      else visitor.goTo(entrance(1),true)
      canvas.classList.add('ready')
