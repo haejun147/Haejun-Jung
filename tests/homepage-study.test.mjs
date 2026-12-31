@@ -67,3 +67,16 @@ test('library cover and CV pages link to the published edition', () => {
   assert.ok(read(studio + 'collection.js').includes('/assets/homepage/book_updated.png'));
   for (let n = 1; n <= 3; n++) checkFile('/assets/homepage/cv-261203/page-' + n + '.png');
 });
+
+test('café artwork is deferred and the invitation remains in the menu', () => {
+  const window = {};
+  vm.runInNewContext(read(studio + 'cafe-assets.js'), { window });
+  for (const file of Object.values(window.CAFE_ASSETS)) checkFile(file);
+  assert.doesNotMatch(html, /src="[^"]*cafe-(?:assets|table|serving|scene)\.js"/);
+  for (const script of ['cafe-menu', 'cafe']) assert.ok(html.includes(studio + script + '.js'));
+  for (const script of ['assets', 'table', 'serving', 'scene']) checkFile(studio + 'cafe-' + script + '.js');
+  const pages = read(studio + 'pages.js');
+  assert.match(pages, /href="mailto:hgu\.haejun@gmail\.com\?/);
+  assert.match(pages, /href="https:\/\/www\.linkedin\.com\/in\//);
+  assert.ok(pages.includes('mountCafe(dialog,coffee)'));
+});

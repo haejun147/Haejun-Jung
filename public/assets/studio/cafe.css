@@ -1,0 +1,46 @@
+#study-view.s-cafe{overflow:hidden;background:#26140e;color:#fff6df}
+.cafe-seat,.cafe-scene{position:absolute;inset:0;width:100%;height:100%}
+.cafe-seat{background:center/cover url(cafe.webp);isolation:isolate}
+.cafe-scene{cursor:grab;touch-action:none;opacity:0;outline:none}
+.cafe-scene.ready{opacity:1}
+.s-cafe > .s-close{color:#fff5dd;filter:drop-shadow(0 1px 4px #130b06)}
+.cafe-title,.cafe-controls{
+  position:absolute;left:0;right:0;display:flex;pointer-events:none;
+  align-items:center;padding-inline:max(var(--side),env(safe-area-inset-left)) var(--side);
+  font:400 clamp(20px,1.7vw,30px)/1.2 var(--display-font);text-shadow:0 1px 6px #160b05;
+}
+.cafe-title{
+  top:0;padding-block:var(--crest) 9dvh;line-height:46px;letter-spacing:-.05em;
+  font-size:clamp(27px,2.35vw,44px);background:linear-gradient(#1e0d05a8,transparent)
+}
+.cafe-controls{
+  bottom:0;padding-block:9dvh max(env(safe-area-inset-bottom),2.3dvh,12px);
+  gap:clamp(22px,2.4vw,44px);background:linear-gradient(transparent,#110704b3)
+}
+.cafe-controls button{pointer-events:auto;min-height:46px;letter-spacing:-.025em;text-shadow:inherit}
+.cafe-controls .cafe-sound{
+  font:400 clamp(13px,1.05vw,17px)/1 "Helvetica Neue",Arial,sans-serif;
+  letter-spacing:0;margin-left:auto;display:flex;gap:10px;align-items:center
+}
+.cafe-serving{
+  pointer-events:none;position:absolute;bottom:max(7.5dvh,74px);left:0;right:0;
+  color:#fff8e5;text-align:center;font:400 clamp(19px,1.55vw,30px)/1.25 var(--display-font);
+  text-shadow:0 1px 6px #210c01,0 1px 14px #210c01;opacity:0
+}
+.cafe-serving.show{opacity:1}
+.cafe-card{
+  position:absolute;left:50%;bottom:14%;transform:translateX(-50%);height:clamp(120px,29dvh,280px);
+  aspect-ratio:.78;background:#fff0cf;color:#6b2514;display:grid;place-content:center;justify-items:center;
+  gap:.32em;font:400 clamp(28px,5dvh,50px)/1.2 var(--display-font);box-shadow:0 17px 30px #271202aa
+}
+.cafe-card .cm-cup{width:52%}
+@media(max-aspect-ratio:4/5){.cafe-seat{background-position:15% center}}
+@media(max-height:575px){.cafe-serving{bottom:max(24px,env(safe-area-inset-bottom));font-size:15px}}
+@media(max-width:540px) and (max-height:575px){.cafe-serving{bottom:15dvh}}
+@media(hover:hover){.cafe-controls button:hover{color:#ffd6a2}}
+@media(prefers-reduced-motion:no-preference){
+  .cafe-scene{transition:opacity .34s}
+  .cafe-serving{transition:opacity .32s}
+  .cafe-sound[aria-pressed=true] i{animation:beat .6s ease-in-out infinite alternate}
+  .cafe-menu[open]{animation:read .32s ease-out}
+}
