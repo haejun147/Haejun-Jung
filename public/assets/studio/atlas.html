@@ -32,7 +32,7 @@ canvas:focus-visible{outline:1px solid #d7b781;outline-offset:8px}
 <main>
  <h1>Places I’ve been</h1>
  <div class="sky">
-  <canvas tabindex="0" role="application" aria-label="Visited places on the globe. Use the arrow keys to visit each place."></canvas>
+  <canvas tabindex="0" role="application" aria-label="Visited places on the globe. Use arrow keys to visit each place, plus and minus to zoom, and 0 to reset zoom."></canvas>
   <div class="glow"></div>
   <span id="pin" role="status" hidden></span>
  </div>
@@ -49,6 +49,8 @@ const wrap=v=>((v+540)%360+360)%360-180
 const motion=matchMedia('(prefers-reduced-motion:reduce)')
 let latitude=34,longitude=18,selection,hovered,drag,turn,frame,texture
 let coast,land,focusLand
+let zoom=1,zoomTimer,pinch
+const touches=new Map()
 const countries=window.ATLAS_COUNTRIES||[]
 const countryIds=new Map(countries.map(([name],i)=>[name,i+1]))
 function select(place){
@@ -81,17 +83,18 @@ function hemisphere(n){
 let fine,coarse,cached
 function renderTexture(moving,ca,sa){
  const mesh=moving?coarse:fine
- if(cached?.mesh===mesh&&cached.latitude===latitude&&cached.longitude===longitude)return
+ if(cached?.mesh===mesh&&cached.latitude===latitude&&cached.longitude===longitude&&cached.zoom===zoom)return
  const {n,image,dz,light,shine}=mesh,buf=image.data
  const {width:w,height:h,data:src}=texture
  if(scratch.width!==n)scratch.width=scratch.height=n
  const start=.5+longitude/360
  for(let j=0;j<n;j++){
-  const y=1-(j+.5)*2/n,sy=y*ca,sz=-y*sa
+  const y=(1-(j+.5)*2/n)/zoom,sy=y*ca,sz=-y*sa
   for(let i=0;i<n;i++){
-   const a=j*n+i,z=dz[a]
-   if(!z)continue
-   const x=(i+.5)*2/n-1
+   const a=j*n+i
+   if(!dz[a])continue
+   const x=((i+.5)*2/n-1)/zoom
+   const z=zoom===1?dz[a]:Math.sqrt(1-x*x-y*y)
    let u=start+Math.atan2(x,sz+z*ca)/(2*Math.PI)
    u=(u-Math.floor(u))*w
    const v=clamp((.5-Math.asin(clamp(sy+z*sa,-1,1))/Math.PI)*h,0,h-1.001)
@@ -106,7 +109,7 @@ function renderTexture(moving,ca,sa){
   }
  }
  paint.putImageData(image,0,0)
- cached={mesh,latitude,longitude}
+ cached={mesh,latitude,longitude,zoom}
 }
 function requestDraw(){if(!frame&&texture&&fine)frame=requestAnimationFrame(render)}
 const overlay=document.createElement('canvas'),ink=overlay.getContext('2d')
@@ -147,19 +150,20 @@ function render(now){
  const len=canvas.clientWidth,scale=canvas.width/len,radius=len/2
  if(!len)return
  const ca=cos(latitude*d),sa=sin(latitude*d)
- renderTexture(Boolean(turn||drag||coast),ca,sa)
+ renderTexture(Boolean(turn||drag||coast||zoomTimer||pinch),ca,sa)
  ctx.setTransform(scale,0,0,scale,0,0)
  ctx.clearRect(0,0,len,len)
  ctx.drawImage(scratch,0,0,len,len)
  for(const p of places){
   const a=(p.lng-longitude)*d,lat=p.lat*d,z=cos(lat)*cos(a)
   p.z=ca*z+sa*sin(lat)
-  p.x=radius*(1+cos(lat)*sin(a))
-  p.y=radius*(1-ca*sin(lat)+sa*z)
+  p.x=radius*(1+zoom*cos(lat)*sin(a))
+  p.y=radius*(1+zoom*(sa*z-ca*sin(lat)))
+  p.visible=p.z>.02&&Math.hypot(p.x-radius,p.y-radius)<=radius
   p.anchorX=p.x;p.anchorY=p.y
  }
 
- const front=places.filter(p=>p.z>.02)
+ const front=places.filter(p=>p.visible)
  const region=land||(!hovered&&!selection&&focusLand)
  const label=hovered||region||selection
  if(!turn&&!drag&&!coast)highlight(label?.id||countryIds.get(label?.country),len)
@@ -195,7 +199,7 @@ function render(now){
    ctx.strokeStyle='#fff2ca';ctx.lineWidth=1;ctx.stroke()
   }
  }
- pin.hidden=!label||!!drag||!!turn||label.z<.02
+ pin.hidden=!label||!!drag||!!turn||label.visible===false
  if(!pin.hidden){
   if(pin.dataset.name!==label.name){
    pin.dataset.name=label.name;pin.textContent=label.name
@@ -213,7 +217,7 @@ function render(now){
 }
 function near(x,y,limit=13){
  const candidates=[]
- for(const p of places)if(p.z>.02){
+ for(const p of places)if(p.visible){
   const dd=Math.hypot(x-p.x,y-p.y)
   if(dd<limit)candidates.push([dd,p])
  }
@@ -225,13 +229,58 @@ function countryAt(x,y){
  const id=ids[Math.floor(y*k)*n+Math.floor(x*k)]
  return id?{name:countries[id-1][0],id,x,y,z:1}:null
 }
+// Keep the geographic point under the wheel or the midpoint of a pinch.
+function zoomAt(value,cx=0,cy=0){
+ const next=clamp(value,1,4)
+ if(next===zoom)return
+ const norm=Math.max(1.001,Math.hypot(cx,cy)+.001)
+ const x=cx/norm/zoom,y=cy/norm/zoom,z=Math.sqrt(1-x*x-y*y)
+ const lat=latitude*d,forward=z*cos(lat)-y*sin(lat)
+ const north=y*cos(lat)+z*sin(lat)
+ const nx=cx/norm/next,ny=cy/norm/next,nz=Math.sqrt(1-nx*nx-ny*ny)
+ const side=Math.sqrt(Math.max(0,1-north*north-nx*nx))
+ const offset=Math.atan2(ny,nz)
+ const a=Math.atan2(north,side)-offset,b=Math.atan2(north,-side)-offset
+ latitude=clamp((Math.abs(a-lat)<=Math.abs(b-lat)?a:b)/d,-88,88)
+ longitude=wrap(longitude+(Math.atan2(x,forward)-Math.atan2(nx,nz*cos(latitude*d)-ny*sin(latitude*d)))/d)
+ zoom=next
+ turn=coast=hovered=land=focusLand=null
+ canvas.style.cursor=''
+ clearTimeout(zoomTimer)
+ zoomTimer=setTimeout(()=>{zoomTimer=null;requestDraw()},120)
+ requestDraw()
+}
+canvas.addEventListener('wheel',e=>{
+ e.preventDefault()
+ if(drag||pinch)return
+ const pixels=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?canvas.clientHeight:1)
+ zoomAt(zoom*Math.exp(-pixels*(e.ctrlKey?.009:.002)),2*e.offsetX/canvas.clientWidth-1,1-2*e.offsetY/canvas.clientHeight)
+},{passive:false})
+function fingers(){
+ const [a,b]=touches.values()
+ return {x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2,
+  distance:Math.max(1,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY))}
+}
+function beginDrag(e,moved=false){
+ drag={id:e.pointerId,x:e.clientX,y:e.clientY,lat:latitude,lon:longitude,last:e.timeStamp,dx:0,dy:0,moved}
+}
 canvas.onpointerdown=e=>{
- if(!e.isPrimary||e.button!==0)return
+ if(e.button!==0||touches.size>=2||(!e.isPrimary&&e.pointerType!=='touch'))return
  turn=coast=hovered=land=focusLand=null
  canvas.setPointerCapture(e.pointerId)
- drag={id:e.pointerId,x:e.clientX,y:e.clientY,lat:latitude,lon:longitude,last:e.timeStamp,dx:0,dy:0}
+ if(e.pointerType==='touch')touches.set(e.pointerId,e)
+ if(touches.size===2){
+  pinch={...fingers(),zoom}
+  drag=null
+ }else beginDrag(e)
 }
 canvas.onpointermove=e=>{
+ if(touches.has(e.pointerId))touches.set(e.pointerId,e)
+ if(pinch){
+  const {x,y,distance}=fingers(),rect=canvas.getBoundingClientRect()
+  zoomAt(pinch.zoom*distance/pinch.distance,2*(x-rect.left)/rect.width-1,1-2*(y-rect.top)/rect.height)
+  return
+ }
  if(!drag){
   if(turn||coast||e.pointerType==='touch')return
   hovered=near(e.offsetX,e.offsetY,8)[0]
@@ -245,19 +294,26 @@ canvas.onpointermove=e=>{
  if(!drag.moved&&Math.hypot(dx,dy)<4)return
  drag.moved=true;selection=null
  const dt=Math.max(8,e.timeStamp-drag.last)
- drag.vx=clamp(153*(dx-drag.dx)/canvas.clientWidth/dt,-.22,.22)
- drag.vy=clamp(146*(dy-drag.dy)/canvas.clientHeight/dt,-.16,.16)
+ const span=canvas.clientWidth*zoom
+ drag.vx=clamp(153*(dx-drag.dx)/span/dt,-.22,.22)
+ drag.vy=clamp(146*(dy-drag.dy)/span/dt,-.16,.16)
  drag.last=e.timeStamp;drag.dx=dx;drag.dy=dy
- longitude=wrap(drag.lon-153*dx/canvas.clientWidth)
- latitude=clamp(drag.lat+146*dy/canvas.clientHeight,-88,88)
+ longitude=wrap(drag.lon-153*dx/span)
+ latitude=clamp(drag.lat+146*dy/span,-88,88)
  requestDraw()
 }
 canvas.onpointerleave=()=>{hovered=land=null;requestDraw()}
 canvas.onpointerup=e=>{
+ if(touches.delete(e.pointerId)&&pinch){
+  pinch=null
+  beginDrag(touches.values().next().value,true)
+  requestDraw()
+  return
+ }
  if(drag?.id!==e.pointerId)return
  const points=drag.moved?[]:near(e.offsetX,e.offsetY,e.pointerType==='touch'?16:8)
  if(!drag.moved&&!points.length)focusLand=countryAt(e.offsetX,e.offsetY)
- if(drag.moved&&!motion.matches&&e.timeStamp-drag.last<65)
+ if(drag.moved&&drag.vx!=null&&!motion.matches&&e.timeStamp-drag.last<65)
   coast={x:drag.vx,y:drag.vy,last:performance.now()}
  drag=null
  const next=points[0]
@@ -265,8 +321,14 @@ canvas.onpointerup=e=>{
  else selection=null
  requestDraw()
 }
-canvas.onpointercancel=()=>{drag=null;requestDraw()}
+canvas.onpointercancel=()=>{touches.clear();drag=pinch=null;requestDraw()}
 canvas.onkeydown=e=>{
+ if(e.ctrlKey||e.metaKey||drag||pinch)return
+ if(['+','=','-','0'].includes(e.key)){
+  e.preventDefault()
+  zoomAt(e.key==='0'?1:e.key==='-'?zoom/1.25:zoom*1.25)
+  return
+ }
  const dir={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[e.key]
  if(!dir)return
  e.preventDefault()
