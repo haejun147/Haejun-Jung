@@ -49,6 +49,7 @@ test('study and gallery texture maps cover all 19 prints and use local images', 
   for (const file of ['textures.js', 'stones.js']) vm.runInNewContext(read(studio + file), { window });
   const textures = { ...window.TEXTURES, ...window.HALL_ASSETS };
   assert.equal(window.HALL_ASSETS.study, studio + 'arrival-mobile.jpg');
+  assert.equal(window.HALL_ASSETS.sky, studio + 'sky.webp');
   for (const key of ['wall', 'earth', 'screen', 'brick', 'grain', 'jazz', 'foyer', 'atlas']) assert.ok(textures[key], key);
   for (const file of Object.values(textures)) {
     assert.match(file, /^\/assets\//);
@@ -75,6 +76,7 @@ test('café artwork is deferred and the invitation remains in the menu', () => {
   for (const file of Object.values(window.CAFE_ASSETS)) checkFile(file);
   assert.doesNotMatch(html, /src="[^"]*cafe-(?:assets|table|serving|scene|weather|window|shell|lounge)\.js"/);
   assert.equal(window.CAFE_ASSETS.seoul, studio + 'seoul.webp');
+  assert.equal(window.CAFE_ASSETS.clouds, studio + 'sky.webp');
   assert.equal(window.CAFE_ASSETS.office, studio + 'arrival-mobile.jpg');
   for (const script of ['cafe-menu', 'cafe']) assert.ok(html.includes(studio + script + '.js'));
   for (const script of ['assets', 'table', 'serving', 'scene', 'lounge', 'shell', 'weather', 'window']) {

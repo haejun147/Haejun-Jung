@@ -91,9 +91,9 @@
       card.onclick=open
       stage.append(card)
     }
-    Promise.all(['cafe-scene','cafe-serving','cafe-table','cafe-assets','cafe-window','cafe-lounge','cafe-shell'].map(load)).then(async()=>{
+    Promise.all(['cafe-scene','cafe-serving','cafe-table','cafe-assets','cafe-window','cafe-lounge','cafe-shell','cafe-weather'].map(load)).then(async()=>{
       if(!dialog.open)return
-      const images=await Promise.all(['room','wood','office','seoul'].map(async key=>{
+      const images=await Promise.all(['room','wood','office','seoul','clouds'].map(async key=>{
         const image=new Image()
         image.src=window.CAFE_ASSETS[key]
         await image.decode()
@@ -105,9 +105,7 @@
       canvas.addEventListener('webglcontextlost',fallback,{once:true})
       guide.hidden=false
       canvas.classList.add('ready')
-      load('cafe-weather').then(()=>{
-        if(dialog.open&&seat)stopWeather=window.cafeWeather({element:weather,change:seat.setWeather})
-      }).catch(()=>{weather.hidden=true})
+      stopWeather=window.cafeWeather({element:weather,change:seat.setWeather})
     }).catch(error=>{
       console.warn('The café is using its still view.',error)
       fallback()

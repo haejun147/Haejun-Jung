@@ -1,5 +1,6 @@
 window.HALL_ASSETS = {
   "atlas": "/assets/studio/stone.webp",
+  "sky": "/assets/studio/sky.webp",
   "study": "/assets/studio/arrival-mobile.jpg",
   "p2": "/assets/homepage/gallery/02-grid.jpg",
   "p5": "/assets/homepage/gallery/05-grid.jpg",

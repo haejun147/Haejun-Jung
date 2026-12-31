@@ -171,7 +171,7 @@ window.museumVisitor=function({canvas,camera,render,canStand,hit,inspect,enabled
       walk(-dx*k,-dy*k)
     }else{
       const k=e.pointerType==='touch' ? .0056 : .0037
-      place(pos.x,pos.z,rot.y+dx*k,clamp(rot.x+dy*k,-1.35,1.26))
+      place(pos.x,pos.z,rot.y+dx*k,clamp(rot.x+dy*k,-1.35,Math.PI/2-.005))
     }
     schedule()
   })

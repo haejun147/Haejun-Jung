@@ -1,6 +1,8 @@
 // A small walnut bistro table. Studio units are metres, the finished surface is y = 0.
 window.makeCafeTable=function(T,scene,grain){
   const tau=2*Math.PI
+  let seed=71518
+  const random=()=> (seed=seed*16807%2147483647)/2147483647
   function place(parent,obj,x=0,y=0,z=0){
     parent.add(obj);obj.position.set(x,y,z);return obj
   }
@@ -27,9 +29,84 @@ window.makeCafeTable=function(T,scene,grain){
     light.addColorStop(1,'#130b0d73')
     c.fillStyle=light;c.fillRect(0,0,w,h)
   })
+  // Fine pores and longer undulations break up the pendant and window reflections.
+  // Sampling one tile at three scales avoids rendering the room a second time.
+  const pores=paint(512,512,(c,w,h)=>{
+    const grain=c.createImageData(w,h)
+    for(let i=0;i<grain.data.length;i+=4){
+      grain.data[i]=random()*255
+      grain.data[i+1]=random()*255
+      grain.data[i+2]=random()*255
+      grain.data[i+3]=255
+    }
+    c.putImageData(grain,0,0)
+  })
+  pores.wrapS=pores.wrapT=T.RepeatWrapping
+  wood.colorSpace=pores.colorSpace=T.NoColorSpace
+  const varnish=new T.ShaderMaterial({
+    uniforms:{timber:{value:wood},pores:{value:pores},bottle:{value:true}},
+    vertexShader:`
+      varying vec3 point,n;
+      varying vec2 st;
+      void main(){
+        st=uv;
+        n=mat3(modelMatrix)*normal;
+        vec4 p=modelMatrix*vec4(position,1.);
+        point=p.xyz;
+        gl_Position=projectionMatrix*viewMatrix*p;
+      }`,
+    fragmentShader:`
+      uniform sampler2D timber,pores;
+      uniform bool bottle;
+      varying vec3 point,n;
+      varying vec2 st;
+      float bell(float x){return exp(-x*x);}
+      // Blur the near reflections along the sight line, as on satin varnish.
+      vec2 reflected(vec2 center,vec2 eye){
+        vec2 offset=point.xz-center;
+        return vec2(dot(offset,eye),dot(offset,vec2(eye.y,-eye.x)));
+      }
+      void main(){
+        vec3 wave=texture2D(pores,st*vec2(.054,.15)).rgb-.5;
+        vec3 ridge=texture2D(pores,st*vec2(.29,1.63)+wave.xy*.002).rgb-.5;
+        vec3 pit=texture2D(pores,st*vec2(1.18,3.15)).rgb-.5;
+        vec3 grain=texture2D(timber,st+ridge.xy*.001).rgb;
+        float ripple=wave.x*.21+ridge.x*.52+pit.x*.35;
+        float rough=.85+wave.z*.44+ridge.z*.82+pit.z*.76;
+        vec3 normal=normalize(n+vec3(ripple*.036,0.,ridge.y*.063+pit.y*.05));
+        vec3 eye=normalize(cameraPosition-point);
+        vec3 ray=reflect(-eye,normal);
+        float front=smoothstep(.35,.88,-ray.z);
+        float grazing=1.-abs(dot(eye,normal));
+        float pane=smoothstep(.27,.8,-ray.x)*bell((ray.y-.38)*2.3);
+        float amber=ray.x-.115;
+        float glow=front*bell((ray.y-.36)*3.2);
+        float streak=bell(amber*34.)*.39+bell(amber*11.)*.17+bell((ray.x+.13)*13.)*.08;
+        float beam=bell((point.z+.29)*7.)*.25+bell((point.z-.07)*10.)*.11;
+        vec3 color=max(grain-vec3(.075,.039,.011),vec3(.03))*(.77+ripple*.58+beam);
+        color*=1.-.29*smoothstep(-.02,.25,point.z);
+        color+=vec3(.78,.82,1.)*pane*(.11+grazing*.22)*rough;
+        color+=vec3(1.,.61,.27)*glow*(streak+.067)*rough;
+        color+=vec3(1.,.8,.55)*grazing*grazing*.09*rough;
+        vec2 sight=normalize(eye.xz);
+        vec2 cup=reflected(vec2(.113,.04),sight);
+        float fade=smoothstep(.03,.064,cup.x)*(1.-smoothstep(.07,.31,cup.x));
+        color*=1.-.28*fade*bell(cup.y*18.);
+        color+=vec3(.31,.24,.18)*fade*rough*bell((cup.y+.026+ripple*.033)*71.);
+        if(bottle){
+          vec2 vase=reflected(vec2(-.37,-.118),sight);
+          float bottleFade=smoothstep(.007,.052,vase.x)*(1.-smoothstep(.048,.22,vase.x));
+          color*=1.-.35*bottleFade*bell(vase.y*19.);
+          color+=vec3(.26,.18,.11)*bottleFade*rough*bell((vase.y+.021+ripple*.027)*77.);
+        }
+        gl_FragColor=vec4(pow(max(color,vec3(.0)),vec3(2.2)),1.);
+        #include <colorspace_fragment>
+      }`
+  })
+  // Keep texture ownership visible to the café's material disposer.
+  varnish.map=wood;varnish.bumpMap=pores
   const top=turn(scene,[[0,-.041],[.501,-.041],[.511,-.039],[.528,-.017],
-    [.53,-.011],[.53,-.006],[.529,-.003],[.526,-.0006],[.523,0],[.511,0],[0,0]],144,
-    new T.MeshStandardMaterial({map:wood,color:0xd5c7bf,bumpMap:wood,bumpScale:.0005,roughness:.49}))
+    [.53,-.011],[.53,-.006],[.529,-.003],[.526,-.0006],[.523,0],[.511,0],[0,0]],144,varnish)
   const {position,uv}=top.geometry.attributes
   for(let i=0;i<position.count;i++){
     uv.setXY(i,.5+position.getX(i)/1.064,.5-position.getZ(i)/1.064)
@@ -38,14 +115,15 @@ window.makeCafeTable=function(T,scene,grain){
 
   const menu=place(scene,new T.Group(),-.108,0,-.02)
   const vase=place(scene,new T.Group(),-.37,0,-.118)
-  menu.rotation.y=.335
+  top.onBeforeRender=()=>{varnish.uniforms.bottle.value=vase.visible}
+  menu.rotation.y=.433
   const width=.178,rise=.226,spread=.054
   const slant=Math.hypot(rise,spread),tilt=Math.atan2(spread,rise)
   const face=paint(800,1044,(c,w,h)=>{
     const paper=c.createLinearGradient(0,0,w,h)
-    paper.addColorStop(0,'#fff9e8');paper.addColorStop(.46,'#fff3db');paper.addColorStop(1,'#dec6a4')
+    paper.addColorStop(0,'#fcf0d5');paper.addColorStop(.46,'#ffefd4');paper.addColorStop(1,'#ddc09b')
     c.fillStyle=paper;c.fillRect(0,0,w,h)
-    const ink='#762921'
+    const ink='#511e1a'
     c.textAlign='center';c.fillStyle=c.strokeStyle=ink
     c.font='normal 58px Baskerville, Georgia, serif'
     c.fillText('Café Haejun',400,171)
@@ -63,10 +141,16 @@ window.makeCafeTable=function(T,scene,grain){
     // Broken tooth of uncoated paper, including a little ink bleed at the printed areas.
     const pixels=c.getImageData(0,0,w,h)
     for(let i=0;i<pixels.data.length;i+=4){
-      const tooth=(Math.random()-.58)*20
+      const tooth=(random()-.53)*36
       for(let k=i;k<i+3;k++)pixels.data[k]+=tooth
     }
     c.putImageData(pixels,0,0)
+    c.lineWidth=1.5
+    for(let i=0;i<39000;i++){
+      const x=random()*w,y=random()*h
+      c.beginPath();c.moveTo(x,y);c.lineTo(x+random()*6,y-random()*5)
+      c.strokeStyle=i%3?'#7045261b':'#fff8ea79';c.stroke()
+    }
   })
   const stock=new T.MeshStandardMaterial({color:0xdcc7a7,roughness:.86})
   const board=new T.BoxGeometry(width,slant,.0017)
@@ -78,23 +162,40 @@ window.makeCafeTable=function(T,scene,grain){
   place(front,new T.Mesh(new T.PlaneGeometry(width,slant),printed),0,0,.00093)
 
   // A thrown, narrow-mouthed celadon bottle with a trimmed foot and a pooled lip.
-  const glaze=paint(256,384,(c,w,h)=>{
+  const glaze=paint(432,288,(c,w,h)=>{
     const color=c.createLinearGradient(0,0,0,h)
-    color.addColorStop(0,'#1b2826');color.addColorStop(.2,'#57786e')
-    color.addColorStop(.5,'#465f54');color.addColorStop(.83,'#263a36')
+    color.addColorStop(0,'#1b2826');color.addColorStop(.15,'#2c3428')
+    color.addColorStop(.19,'#cca96d');color.addColorStop(.24,'#869785')
+    color.addColorStop(.5,'#719080');color.addColorStop(.83,'#415a4f')
     color.addColorStop(1,'#141612')
     c.fillStyle=color;c.fillRect(0,0,w,h)
-    for(let y=0;y<h;y++){
-      c.fillStyle='rgba(235,214,159,'+Math.random()*.055+')'
-      c.fillRect(0,y,w,1)
+    // Hairline crazing at the irregular seams of a fired mineral glaze.
+    const cells=Array.from({length:24*18},()=>[random(),random(),random()-.5])
+    const image=c.getImageData(0,0,w,h),data=image.data
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+      const u=x/18+.097*Math.sin(y*.28),v=y/16+.104*Math.sin(x*.16)
+      let first=8,second=8,variation=0
+      for(let a=Math.floor(u)-1;a<=Math.floor(u)+1;a++)for(let b=Math.floor(v)-1;b<=Math.floor(v)+1;b++){
+        const cell=cells[(a+24)%24+24*((b+18)%18)]
+        const distance=(a+cell[0]-u)**2+(b+cell[1]-v)**2
+        if(distance<first){second=first;first=distance;variation=cell[2]}
+        else if(distance<second)second=distance
+      }
+      const line=Math.max(0,1-(second-first)*10)
+      const tone=variation*23+(random()-.5)*22-line*39
+      const i=4*(x+w*y)
+      data[i]+=tone+line*6;data[i+1]+=tone;data[i+2]+=tone
     }
-    c.fillStyle='#24170966'
-    for(let i=0;i<440;i++)c.fillRect(Math.random()*w,Math.random()*h,1,1)
+    c.putImageData(image,0,0)
+    for(let i=0;i<1360;i++){
+      c.fillStyle=i%4?'#25181090':'#ffe7a8ab'
+      c.fillRect(random()*w,random()*h,1+random()*1.5,1+random())
+    }
   })
   turn(vase,[[.027,0],[.027,.004],[.032,.006],[.038,.011],[.043,.02],[.046,.033],
     [.0465,.046],[.045,.058],[.041,.068],[.034,.077],[.025,.084],[.016,.092],[.012,.1],
     [.010,.122],[.011,.126],[.010,.127],[.007,.127],[.007,.121],[.008,.104],[0,.1]],
-    56,new T.MeshStandardMaterial({map:glaze,bumpMap:glaze,bumpScale:.00025,roughness:.22,envMapIntensity:1.25}))
+    56,new T.MeshStandardMaterial({map:glaze,bumpMap:glaze,bumpScale:.00047,roughness:.23,envMapIntensity:1.72}))
 
   // A single plum branch. Vary the direction, tilt, and maturity of each flower.
   const bark=new T.MeshStandardMaterial({color:0x543422,roughness:.82})
@@ -158,16 +259,16 @@ window.makeCafeTable=function(T,scene,grain){
     obj.raycast=()=>{}
   }
   shadow(menu,c=>{
-    c.filter='blur(13px)';c.globalAlpha=.46
+    c.filter='blur(16px)';c.globalAlpha=.51
     c.beginPath()
     c.moveTo(-.09,.054);c.lineTo(-.09,-.054);c.lineTo(.09,-.054)
-    c.lineTo(.36,-.057);c.lineTo(.09,.054);c.fill()
+    c.lineTo(.31,.052);c.lineTo(.18,.088);c.lineTo(.09,.054);c.fill()
     c.filter='blur(6px)';c.globalAlpha=.59;c.fillRect(-.093,-.05,.186,.105)
     c.filter='blur(2px)';c.globalAlpha=.92;c.fillRect(-.09,.051,.18,.005)
   })
   shadow(vase,c=>{
-    c.filter='blur(9px)';c.globalAlpha=.55
-    c.beginPath();c.ellipse(.063,-.024,.111,.044,-.36,0,tau);c.fill()
+    c.filter='blur(9px)';c.globalAlpha=.57
+    c.beginPath();c.ellipse(.063,.009,.111,.044,.14,0,tau);c.fill()
     c.filter='blur(4px)';c.globalAlpha=.84
     c.beginPath();c.ellipse(.004,0,.034,.03,0,0,tau);c.fill()
   })

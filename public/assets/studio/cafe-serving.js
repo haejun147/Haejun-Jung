@@ -66,9 +66,9 @@ window.makeCafeServing=function(T,key){
     ring(r-3,15.84,.46,gold)
   }
   function coaster(r){
-    const penumbra=add(new T.PlaneGeometry(r*4.8,r*2.55),
-      basic(0x97837c,{map:shade,...translucent,opacity:.56}),43,.18,12)
-    penumbra.rotation.set(-tau/4,-.24,0,'YXZ')
+    const penumbra=add(new T.PlaneGeometry(r*5.4,r*2.38),
+      basic(0x97837c,{map:shade,...translucent,opacity:.73}),52,.18,29)
+    penumbra.rotation.set(-tau/4,-.51,0,'YXZ')
     penumbra.raycast=()=>{};penumbra.renderOrder=-2
     shadow(3,.3,0,r*2.95,r*2.85)
     const oak=map(256,256,(c,w,h)=>{
@@ -98,6 +98,21 @@ window.makeCafeServing=function(T,key){
   // the eye around the tumbler without a transmission pass or an extra camera.
   function iced(matcha){
     coaster(52)
+    if(!matcha){
+      // A thin pool of light concentrated by the thick foot of the glass.
+      const caustic=map(192,80,(c,w,h)=>{
+        const field=c.createImageData(w,h)
+        for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+          const u=(x-w/2)/w,v=(y-h/2)/h,i=4*(x+w*y)
+          const falloff=Math.exp(-22*u*u)*(Math.exp(-25*v*v)*.35+Math.exp(-306*(v-.046*Math.sin(u*22))**2))
+          field.data.set([255,134,36,Math.min(173,falloff*(64+random()*137))],i)
+        }
+        c.putImageData(field,0,0)
+      })
+      const spot=add(new T.PlaneGeometry(88,40),basic(0xffffff,
+        {map:caustic,...translucent,blending:T.AdditiveBlending}),66,.46,17)
+      spot.rotation.set(-tau/4,-.27,0,'YXZ');spot.renderOrder=-1;spot.raycast=()=>{}
+    }
     seed=86617
     const top=matcha?129:143,h=top+14,base=13,r=40.65
     function surface(tex,shade,options={}){
@@ -141,9 +156,9 @@ window.makeCafeServing=function(T,key){
             float line=strip(d.z+.29,.048)+strip(d.z-.13,.076)+strip(d.z+.69,.03);
             float sun=pow(max(0.,dot(d,normalize(vec3(-.6,.63,.43)))),28.);
             float lamp=pow(max(0.,dot(d,normalize(vec3(.55,.77,.12)))),46.);
-            vec3 light=vec3(.76,.91,1.)*sky*west*(.44+line)
-              +vec3(1.,.77,.45)*sky*(strip(d.z-.45,.17)+strip(d.z+.71,.12))*.51
-              +vec3(1.,.91,.73)*(sun+lamp);
+            vec3 light=vec3(.76,.91,1.)*sky*west*(.52+line*1.42)
+              +vec3(1.,.77,.45)*sky*(strip(d.z-.45,.17)+strip(d.z+.71,.12))*.54
+              +vec3(1.,.91,.73)*(sun+lamp)*1.5;
             float spec=max(light.r,max(light.g,light.b));
             vec3 col;
             float alpha;
@@ -183,16 +198,16 @@ window.makeCafeServing=function(T,key){
     const skin=surface(dew,`
       vec4 bead=texture2D(image,st);
       float rim=pow(edge,3.);
-      float haze=.04+.11*west*sky+.3*rim;
-      vec3 reflection=light*(.43+.5*edge);
+      float haze=.035+.15*west*sky+.31*rim;
+      vec3 reflection=light*(.48+.54*edge);
       alpha=haze+.37*spec+bead.a;
-      col=(vec3(.39,.51,.57)*haze+reflection+bead.rgb*bead.a)/alpha;
+      col=(vec3(.39,.51,.57)*haze+reflection+bead.rgb*bead.a*1.43)/alpha;
     `)
     const side=add(new T.CylinderGeometry(42.6,37,h-7,88,1,true),skin,0,(h+7)/2)
     side.rotation.y=Math.PI;side.renderOrder=5
     const glint=surface(null,`
       float blue=strip(d.y+.16,.64);
-      col=vec3(.32,.26,.19)+vec3(.65,.72,.78)*(.51*blue+.56*edge)+light*.78;
+      col=vec3(.38,.26,.16)+vec3(.74,.71,.68)*(.58*blue+.61*edge)+light*.83;
       alpha=.48+.34*edge+.31*spec;
     `)
     ring(41.78,h,.91,glint).renderOrder=6
@@ -203,14 +218,14 @@ window.makeCafeServing=function(T,key){
       float foot=height-5.;
       float caustic=strip(foot-2.-.52*d.z,1.5)+.7*strip(foot-5.-d.x,.85);
       vec3 tint=green ? vec3(.78,.68,.44) : vec3(.87,.36,.056);
-      col=vec3(.1,.057,.017)+caustic*tint*(.57+.38*west)+light+vec3(.3)*edge;
+      col=vec3(.15,.067,.02)+caustic*tint*(.87+.55*west)+light+vec3(.35)*edge;
       alpha=.82;
     `)).renderOrder=4
 
     const drink=map(512,300,(c,w,h)=>{
       const g=c.createLinearGradient(0,0,0,h)
       const tones=matcha?[[0,'#78893d'],[.13,'#536921'],[.33,'#899f49'],[.52,'#c5ce8c'],[.71,'#eee9bf'],[.97,'#fff5dc'],[1,'#d3c6a2']]:
-        [[0,'#6a290a'],[.042,'#391006'],[.19,'#511a06'],[.38,'#2a0801'],[.68,'#140705'],[.9,'#200804'],[.98,'#381007'],[1,'#4f1906']]
+        [[0,'#ac480b'],[.042,'#652003'],[.19,'#611c01'],[.38,'#370901'],[.68,'#140705'],[.9,'#200804'],[.98,'#441207'],[1,'#812900']]
       for(const [stop,col] of tones)g.addColorStop(stop,col)
       c.fillStyle=g;c.fillRect(0,0,w,h)
       for(let i=0;i<55;i++){
@@ -229,11 +244,12 @@ window.makeCafeServing=function(T,key){
       vec3 base=texture2D(image,st).rgb;
       float bottom=strip(st.y,.083);
       float bloom=pow(max(0.,dot(n,vec3(-.87,.0,.49))),3.);
-      float amber=green ? 0. : (.13+.86*bloom)*(.55+bottom*.38+edge*.4);
+      float warm=pow(max(0.,dot(n,vec3(.8,.0,.6))),3.);
+      float amber=green ? 0. : (.13+.4*bloom+.88*warm)*(.64+bottom*.38+edge*.4);
       float depth=smoothstep(.74,1.,st.y);
-      col=base+vec3(.47,.14,.007)*(amber+edge*edge)*(.14+depth+bottom*.67);
+      col=base+vec3(.64,.26,.015)*(amber+edge*edge)*(.13+smoothstep(.57,1.,st.y)+bottom*.87);
       if(green)col=base*(.72+.3*bloom+.08*edge);
-      alpha=1.-depth*(green?.11:.58);
+      alpha=1.-depth*(green?.11:.44);
     `,{side:T.DoubleSide,depthWrite:true})
     const body=add(new T.CylinderGeometry(r,35.26,top-base,88,1,true),liquid,0,(top+base)/2)
     body.rotation.y=Math.PI;body.renderOrder=3
@@ -256,7 +272,7 @@ window.makeCafeServing=function(T,key){
       }
     })
     disk(r+.2,top,surface(crema,`
-      col=texture2D(image,st).rgb+light*.22;
+      col=texture2D(image,st).rgb+light*.44+(green?vec3(.0):vec3(.16,.05,.0));
       alpha=green?.97:.74;
     `)).renderOrder=2
     ring(r-.06,top+.21,.52,glint).renderOrder=4
@@ -290,10 +306,10 @@ window.makeCafeServing=function(T,key){
       float bubbles=texture2D(image,st).r;
       float wet=smoothstep(-5.,6.,height-level);
       vec3 tint=green ? vec3(.33,.43,.11) : vec3(.46,.17,.023);
-      vec3 inner=mix(tint,vec3(.52,.38,.26),wet);
+      vec3 inner=mix(tint,vec3(.68,.46,.27),wet);
       float glimmer=strip(d.y+.29,.11)+strip(d.y-.57,.12);
       float cool=strip(d.z+.03,.3)*.41+strip(d.y-.4,.63)*.22;
-      col=inner*.52+vec3(.93,.95,1.)*(cool*.69+glimmer*.41+edge*.33+bubbles*.38)+light*.84;
+      col=inner*.57+vec3(1.,.95,.92)*(cool*.72+glimmer*.53+edge*.34+bubbles*.53)+light*.93;
       alpha=.36+.26*edge+.25*spec+.13*bubbles;
     `,{depthWrite:true})
     const cubes=new T.InstancedMesh(ice,crystal,15),form=new T.Object3D()
@@ -305,8 +321,8 @@ window.makeCafeServing=function(T,key){
       form.updateMatrix();cubes.setMatrixAt(i,form.matrix)
     }
     cubes.renderOrder=1;table.add(cubes)
-    const straw=lathe([[2.68,-38],[2.68,46],[2.23,46],[2.23,33],[0,33]],finish(matcha?0xe2ccaa:0x201d1b,.32))
-    straw.position.set(13,top,-24);straw.rotation.z=-.31
+    const straw=lathe([[2.68,-38],[2.68,63],[2.23,63],[2.23,50],[0,50]],finish(matcha?0xe2ccaa:0x201d1b,.21,.21))
+    straw.position.set(13,top,-24);straw.rotation.z=-.21
   }
   function latte(){
     saucer(76)

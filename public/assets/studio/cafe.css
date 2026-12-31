@@ -19,6 +19,7 @@
   pointer-events:auto;letter-spacing:.01em;text-shadow:0 1px 3px #1d1007,0 0 9px #190d05
 }
 .cafe-weather summary{cursor:pointer;list-style:none;padding:3px 0 10px}
+.cafe-weather summary[aria-disabled=true]{cursor:default}
 .cafe-weather summary::-webkit-details-marker{display:none}
 .cafe-weather small{display:block;padding:8px 12px;background:#24120bee;font-size:12px}
 .cafe-weather a{color:inherit;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}

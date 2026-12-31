@@ -1,5 +1,5 @@
 // Two galleries in metres. The arch is an opening in the masonry, not a portal.
-window.buildHall=function(T,scene,atlas,prints,studyImage){
+window.buildHall=function(T,scene,atlas,prints,studyImage,skyImage){
  const PI=Math.PI,H=4.55,R=1.74,spring=2.10,D=10.8,L=D/2
  const stops=[],cube=new T.BoxGeometry(),plane=new T.PlaneGeometry()
  function add(p,geo,mat,x=0,y=0,z=0){
@@ -112,7 +112,7 @@ window.buildHall=function(T,scene,atlas,prints,studyImage){
      position.setY(i,y)
      uv.setXY(i,(u+6)/2.83,y/2.83)
      const edge=width/2-Math.abs(u)
-     const side=bridge?1:1-.44*Math.exp(-edge*2.3)
+     const side=bridge?1-.23*Math.exp(-(y-base)*13):1-.44*Math.exp(-edge*2.3)
      const ao=(1-.46*Math.exp(-y*2)-.42*Math.exp(-(H-y)*2.8))*side
      let glow=0
      for(const [cx] of bays){
@@ -193,22 +193,19 @@ window.buildHall=function(T,scene,atlas,prints,studyImage){
  }
  const back=wall(0,D,PI,D,[[-3.54,6],[3.54,7]],false,false,true)
  wall(0,-D,0,D,[[-3.55,2,1.18],[0,18,1.45],[3.55,19,1.1]],true)
- // The title stays on the arch. The wall opposite leads back to the study.
- const title=paint(1536,240,(c,w,h)=>{
-   const credit='Photographs by Haejun'
-   c.font='156px Baskerville, Georgia, serif'
-   c.textAlign='center'
-   const metrics=c.measureText(credit)
-   c.translate(w/2,(h+metrics.actualBoundingBoxAscent-metrics.actualBoundingBoxDescent)/2)
-   c.scale((w-64)/metrics.width,1)
-   c.shadowColor='rgba(47,29,16,.4)';c.shadowBlur=5;c.shadowOffsetY=4
-   c.strokeStyle='#3b2819';c.lineWidth=2.6;c.lineJoin='round'
-   c.strokeText(credit,0,0)
-   c.shadowColor='transparent';c.fillStyle='#241b14'
-   c.fillText(credit,0,0)
+ // A small wall label at eye level leaves the stone above the passage bare.
+ const credit=paint(680,288,(c,w,h)=>{
+   c.fillStyle='#eee9de';c.fillRect(0,0,w,h)
+   c.fillStyle='#64594b';c.font='43px "Helvetica Neue", Arial, sans-serif'
+   c.fillText('Photos by',51,96)
+   c.fillStyle='#2a231e';c.font='94px Baskerville, Georgia, serif'
+   c.fillText('Haejun Jung',47,212)
  })
- const lettering=basic(0xffffff,title,{transparent:true,depthWrite:false})
- sheet(scene,0,4.115,.287,3.2,.5,lettering)
+ const label=group(scene,2.16,1.48,.28)
+ sheet(label,0,-.006,.002,.66,.28,shadeBehind(.54,.229)).raycast=()=>{}
+ box(label,0,0,.011,.54,.229,.021,lip)
+ sheet(label,0,0,.022,.54,.229,basic(0xffffff,credit))
+ // The wall opposite leads back to the study.
  const portal=group(back,0,0,.016)
  portal.name='Office entrance'
  portal.userData.study=true
@@ -248,12 +245,37 @@ window.buildHall=function(T,scene,atlas,prints,studyImage){
    box(scene,s*(R+.018),(H+spring-.10)/2,.291,.017,H-spring-.13,.023,trim)
    box(scene,s*(R+.018),spring/2,.291,.017,spring,.023,trim)
  }
- const sunroof=paint(384,256,(c,w,h)=>{
-   const g=c.createRadialGradient(w*.5,h*.5,8,w*.5,h*.5,w*.57)
-   g.addColorStop(0,'#fffffc');g.addColorStop(.68,'#fbfbf9');g.addColorStop(1,'#bfcbcd')
-   c.fillStyle=g;c.fillRect(0,0,w,h)
- })
- const sky=basic(0xffffff,sunroof)
+ // Each opening clips the same distant sky. Stereographic projection keeps
+ // clouds fixed in world directions even in the floor's reflected camera.
+ const sky=skyImage?new T.ShaderMaterial({
+   uniforms:{
+     clouds:{value:new T.Texture(skyImage)},
+     fit:{value:new T.Vector2(Math.min(1,skyImage.height/skyImage.width),Math.min(1,skyImage.width/skyImage.height))}
+   },
+   vertexShader:`
+     varying vec3 sight;
+     void main(){
+       vec4 world=modelMatrix*vec4(position,1.);
+       sight=world.xyz-cameraPosition;
+       gl_Position=projectionMatrix*viewMatrix*world;
+     }`,
+   fragmentShader:`
+     varying vec3 sight;
+     uniform sampler2D clouds;
+     uniform vec2 fit;
+     void main(){
+       vec3 d=normalize(sight);
+       vec2 coord=vec2(.428,.54)+fit*.62*vec2(d.x,-d.z)/(1.+d.y);
+       gl_FragColor=texture2D(clouds,coord);
+       #include <colorspace_fragment>
+     }`
+ }):basic(0xdce9ee)
+ if(skyImage){
+   // Gallery teardown collects shared texture resources from material.map.
+   sky.map=sky.uniforms.clouds.value
+   sky.map.wrapS=sky.map.wrapT=T.MirroredRepeatWrapping
+   sky.map.colorSpace=T.SRGBColorSpace;sky.map.needsUpdate=true
+ }
  for(const sign of [1,-1]){
    const night=sign<0,mid=sign*5.54
    const ceiling=basic(night?0x37302c:0xb4aba0,plaster)
@@ -270,10 +292,18 @@ window.buildHall=function(T,scene,atlas,prints,studyImage){
      box(scene,4.52*s,H-.04,mid,.035,.073,8.79,track)
      box(scene,0,H-.04,mid+4.38*s,9.0,.073,.035,track)
    }
-   for(let i=-2;i<=2;i++)box(scene,0,H+.37,mid+i*1.06,4.3,.106,.039,ribs)
-   for(let i=-1;i<=1;i++)box(scene,i*1.06,H+.365,mid,.04,.13,6.42,ribs)
-   const panel=sheet(scene,0,H+.475,mid,4.36,6.52,night?basic(0xefd3b5,sunroof):sky)
+   // Slim return flanges beneath the glazing bars are batched with the tracks.
+   for(let i=-2;i<=2;i++){
+     box(scene,0,H+.37,mid+i*1.06,4.3,.106,.039,ribs)
+     box(scene,0,H+.312,mid+i*1.06,4.22,.011,.059,track)
+   }
+   for(let i=-1;i<=1;i++){
+     box(scene,i*1.06,H+.365,mid,.04,.13,6.42,ribs)
+     box(scene,i*1.06,H+.295,mid,.06,.011,6.39,track)
+   }
+   const panel=sheet(scene,0,H+.475,mid,4.36,6.52,sky)
    panel.rotation.x=PI/2
+   panel.raycast=()=>{}
  }
  scene.updateMatrixWorld(true)
  // Batch repeating joinery. Keep the source instances for frame picking.

@@ -1,6 +1,6 @@
 // A fixed table in a walkable room. The original counter and recording booth
 // form the front elevation, with a wraparound view of Seoul to its left.
-window.cafeScene=function({canvas,images:[room,grain,office,sky],selection,open,listen,leave,enabled,guide}){
+window.cafeScene=function({canvas,images:[room,grain,office,sky,clouds],selection,open,listen,leave,enabled,guide}){
   const T=window.THREE,{clamp,smoothstep}=T.MathUtils
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'low-power'})
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(48,1,.018,16)
@@ -13,7 +13,7 @@ window.cafeScene=function({canvas,images:[room,grain,office,sky],selection,open,
   sun.position.set(-4,4,2)
   scene.add(new T.HemisphereLight(0xffeed9,0xc79b7b,1.51),sun)
 
-  const exterior=window.cafeWindow(T,sky)
+  const exterior=window.cafeWindow(T,sky,clouds,room)
   window.makeCafeShell({T,scene,room,grain,glass:exterior.glass})
   const lounge=window.makeCafeLounge({T,scene,grain,room,office})
   const {menu,vase}=window.makeCafeTable(T,scene,grain)
